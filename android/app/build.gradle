@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'br.ponto.teleprompter'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'br.ponto.teleprompter'
+    minSdk 29
+    targetSdk 34
+    versionCode Integer.parseInt(System.getenv('VCODE') ?: '1')
+    versionName System.getenv('VNAME') ?: '1.0'
+  }
+  signingConfigs {
+    rel { storeFile file('ponto.jks'); storePassword 'ponto-chave-1'; keyAlias 'ponto'; keyPassword 'ponto-chave-1' }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.rel } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

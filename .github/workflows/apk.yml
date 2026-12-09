@@ -1,0 +1,39 @@
+name: Gerar APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Compilar
+        working-directory: android
+        env:
+          VCODE: ${{ github.run_number }}
+          VNAME: 1.0.${{ github.run_number }}
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Publicar na página de downloads
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Ponto.apk
+          gh release delete apk -y --cleanup-tag || true
+          gh release create apk Ponto.apk --title "Ponto para Android" --notes "Instale o Ponto.apk no celular (permitir instalar de fonte desconhecida). Telas e funções se atualizam sozinhas; o app avisa quando precisar baixar um APK novo." --latest
+      - name: Avisar o app que há APK novo (apk.json)
+        run: |
+          MSG=$(git log -1 --pretty=%s)
+          python3 - "$MSG" <<'PY'
+          import json,sys
+          json.dump({"versionCode": int("${{ github.run_number }}"), "url": "https://github.com/${{ github.repository }}/releases/download/apk/Ponto.apk", "novidades": sys.argv[1]}, open("apk.json","w"), ensure_ascii=False)
+          PY
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add apk.json && git commit -m "APK ${{ github.run_number }}" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 3; done

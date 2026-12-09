@@ -1,0 +1,11 @@
+<resources>
+  <string name="app_name">Ponto</string>
+  <string name="spen_titulo">Ponto · teleprompter</string>
+  <string name="a_pausar">Pausar / continuar</string>
+  <string name="a_erro">Marcar erro</string>
+  <string name="a_ant">Parágrafo anterior</string>
+  <string name="a_prox">Próximo parágrafo</string>
+  <string name="a_mais">Fonte maior / mais rápido</string>
+  <string name="a_menos">Fonte menor / mais devagar</string>
+  <string name="a_gravar">Iniciar / parar gravação</string>
+</resources>

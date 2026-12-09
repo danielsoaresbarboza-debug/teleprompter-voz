@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<remote-actions version="1.2" actionset_label="@string/spen_titulo">
+  <action id="ponto_pausar" label="@string/a_pausar" priority="1" trigger_key="F1">
+    <preference name="gesture" value="click"/>
+    <preference name="button_only" value="true"/>
+  </action>
+  <action id="ponto_erro" label="@string/a_erro" priority="2" trigger_key="F2">
+    <preference name="gesture" value="double_click"/>
+    <preference name="button_only" value="true"/>
+  </action>
+  <action id="ponto_ant" label="@string/a_ant" priority="3" trigger_key="F3">
+    <preference name="gesture" value="swipe_left"/>
+    <preference name="motion_only" value="true"/>
+  </action>
+  <action id="ponto_prox" label="@string/a_prox" priority="4" trigger_key="F4">
+    <preference name="gesture" value="swipe_right"/>
+    <preference name="motion_only" value="true"/>
+  </action>
+  <action id="ponto_mais" label="@string/a_mais" priority="5" trigger_key="F5">
+    <preference name="gesture" value="swipe_up"/>
+    <preference name="motion_only" value="true"/>
+  </action>
+  <action id="ponto_menos" label="@string/a_menos" priority="6" trigger_key="F6">
+    <preference name="gesture" value="swipe_down"/>
+    <preference name="motion_only" value="true"/>
+  </action>
+  <action id="ponto_gravar" label="@string/a_gravar" priority="7" trigger_key="F7">
+    <preference name="gesture" value="circle_cw"/>
+    <preference name="motion_only" value="true"/>
+  </action>
+</remote-actions>

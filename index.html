@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#121212">
+<title>Ponto · Teleprompter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch.png">
+<style>
+:root{--bg:#121212;--bg2:#1c1c1c;--bg3:#2a2a2a;--line:#333;--tx:#f2f2f2;--tx2:#a8a8a8;--or:#ff8a00;--or2:#ffb04d;--red:#ff4d4d;--grn:#3ccf6e;--yel:#ffd54a;--safeB:env(safe-area-inset-bottom,0px);--safeT:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.hid{display:none!important}
+/* ---------- estrutura ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safeT)) 12px 10px;background:#232323;min-height:56px}
+.top h1{flex:1;text-align:center;font-size:18px;font-weight:500;margin:0}
+.ib{width:42px;height:42px;display:grid;place-items:center;border-radius:50%}
+.ib:active{background:#ffffff14}
+.ib svg{width:24px;height:24px}
+.main{flex:1;overflow:auto;padding:16px 14px 24px}
+.nav{display:flex;background:#232323;padding:6px 0 calc(6px + var(--safeB));border-top:1px solid #2c2c2c}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:#ddd;padding:4px 0}
+.nav button svg{width:26px;height:26px}
+.nav button.on{color:var(--or)}
+h2{font-size:22px;margin:6px 0 12px;display:flex;align-items:center;gap:12px}
+h2 .add{color:var(--or);font-size:30px;line-height:1;font-weight:300}
+.muted{color:var(--tx2)}
+.small{font-size:13px}
+/* cartões de roteiro */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{padding:8px 14px;border-radius:20px;background:var(--bg3);font-size:14px}
+.chip.on{background:var(--or);color:#111;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:6px}
+.card .pv{height:150px;border:1px solid #3a3a3a;border-radius:18px;padding:12px;font-size:13px;color:#ccc;overflow:hidden;background:#181818;position:relative}
+.card .pv b{color:#fff}
+.card .pv::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(transparent,#181818)}
+.card .tt{text-align:center;font-weight:600;font-size:14px}
+.card .mt{text-align:center;font-size:12px;color:var(--tx2);margin-top:-4px}
+.cena{color:var(--or)}
+mark{background:#ffd54a55;color:inherit;border-radius:3px}
+/* botões */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;background:var(--bg3);font-weight:600;width:100%}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.or{background:linear-gradient(90deg,#ffb347,#ff8a00);color:#111}
+.btn.red{background:#5a1d1d;color:#ffb4b4}
+.btn.sm{padding:9px 12px;font-size:14px;width:auto;border-radius:12px}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+/* listas de ajustes */
+.lst{background:var(--bg2);border-radius:16px;overflow:hidden;margin-bottom:16px}
+.li{display:flex;align-items:center;gap:14px;padding:14px;border-bottom:1px solid #2b2b2b;min-height:64px}
+.li:last-child{border-bottom:0}
+.li .ic{width:46px;height:46px;border-radius:12px;background:#333;display:grid;place-items:center;flex:none}
+.li .ic svg{width:24px;height:24px}
+.li .tx{flex:1;min-width:0}
+.li .tx b{display:block;font-weight:500;font-size:16px}
+.li .tx span{font-size:13px;color:var(--tx2)}
+.li .vl{color:var(--or);font-size:15px;text-align:right}
+.sw{width:56px;height:32px;border-radius:20px;border:2px solid #666;position:relative;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:4px;left:5px;width:20px;height:20px;border-radius:50%;background:#888;transition:.2s}
+.sw.on{background:var(--or);border-color:var(--or)}
+.sw.on::after{left:27px;background:#fff}
+.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2);margin:18px 4px 8px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;border:0;padding:0;height:34px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--or) var(--p,50%),#777 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:30px;border-radius:4px;background:#fff;margin-top:-12px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#777}
+input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
+/* camadas */
+.ov{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:20}
+.sheetbg{position:fixed;inset:0;background:#0009;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#1d1d1d;width:100%;max-width:640px;border-radius:26px 26px 0 0;max-height:88vh;overflow:auto;padding:10px 14px calc(18px + var(--safeB))}
+.sheet .grip{width:56px;height:5px;border-radius:3px;background:#ddd;margin:4px auto 14px}
+.sheet h3{text-align:center;margin:0 0 16px;font-size:21px}
+.pop{position:fixed;z-index:70;background:#3c3c3c;border-radius:22px;padding:6px 0;min-width:300px;box-shadow:0 10px 40px #000a}
+.pop .pi{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #4a4a4a}
+.pop .pi:last-child{border-bottom:0}
+.pop .pi svg{width:26px;height:26px;flex:none}
+.pop .pi.on{color:var(--or)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + var(--safeB));background:#000d;color:#fff;padding:10px 18px;border-radius:22px;z-index:90;font-size:15px;max-width:90vw;text-align:center;border:1px solid #444;pointer-events:none}
+.upbar{position:fixed;left:10px;right:10px;top:calc(8px + var(--safeT));z-index:95;background:var(--yel);color:#111;border-radius:14px;padding:12px 16px;font-weight:600;text-align:center}
+/* editor */
+#ed .top input{background:transparent;border:0;text-align:center;font-weight:600;padding:2px;font-size:16px}
+#edBody{flex:1;overflow:auto;padding:14px 14px 140px;outline:0;font-size:var(--edfs,22px);line-height:1.35;white-space:pre-wrap;word-wrap:break-word}
+#edBody p,#edBody div{margin:0 0 .6em}
+#edBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--kb,0px) + var(--safeB));display:flex;gap:2px;background:#161616;border:2px solid #333;border-radius:40px;padding:6px 10px;z-index:25}
+#edBar button{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-weight:700;font-size:19px}
+#edBar button:active{background:#333}
+/* leitor */
+#rd{background:#000}
+#rdCam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.45}
+#rdScroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scroll-behavior:auto}
+#rdText{padding:var(--top,45vh) var(--mg,4%) 80vh;font-size:var(--fs,40px);line-height:1.22;white-space:pre-wrap;word-wrap:break-word;transform-origin:center}
+#rdText p{margin:0 0 .5em}
+#rdText .w{transition:color .25s}
+#rdText .w.lido{color:#ffffff70}
+#rdText .w.cena,#rdText .cena{color:var(--or)}
+#rdText.alc{text-align:center}#rdText.alr{text-align:right}#rdText.alj{text-align:justify}
+#rdCue{position:absolute;left:2px;width:0;height:0;border-top:14px solid transparent;border-bottom:14px solid transparent;border-left:18px solid var(--or);pointer-events:none;z-index:3}
+#rdCueLine{position:absolute;left:0;right:0;height:2px;background:#ff8a0040;pointer-events:none;z-index:3}
+.rdTop{position:absolute;top:calc(12px + var(--safeT));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:6;pointer-events:none}
+.rdTop>*{pointer-events:auto}
+.circ{width:52px;height:52px;border-radius:50%;background:#000c;border:2px solid #333;display:grid;place-items:center}
+.circ svg{width:28px;height:28px}
+.pill{display:flex;align-items:center;gap:8px;background:var(--or);color:#111;border-radius:30px;padding:12px 18px;font-weight:500;white-space:nowrap}
+.pill svg{width:22px;height:22px}
+.rdPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));width:min(96vw,560px);background:#1e1e1ee8;border:2px solid #333;border-radius:36px;padding:8px 10px 12px;z-index:6}
+.modes{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:4px 8px 8px;font-size:12.5px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.modes::before,.modes::after{content:'';flex:1 0 0}
+.modes::-webkit-scrollbar{display:none}
+.modes button{color:#ccc}
+.modes button.on{color:var(--or);font-weight:600}
+.ctl{display:flex;align-items:center;justify-content:space-between}
+.ctl .grp{display:flex;align-items:center;gap:6px}
+.cb{width:50px;height:50px;border-radius:50%;border:2px solid #3a3a3a;display:grid;place-items:center}
+.cb svg{width:24px;height:24px}
+.cb.big{border:0;width:52px;height:56px}
+.cb.big svg{width:38px;height:38px}
+.cb.rec{border-color:#7a2020}
+.cb.rec i{display:block;width:26px;height:26px;border-radius:50%;background:var(--red)}
+.cb.rec.on i{border-radius:6px;width:22px;height:22px}
+.speedRow{display:flex;align-items:center;gap:10px;padding:2px 6px 6px}
+.speedRow svg{width:24px;height:24px;flex:none}
+.chipV{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--panelH,170px) + 26px + var(--safeB));background:#2a2a2a;border-radius:30px;padding:10px 18px;display:flex;gap:8px;align-items:center;z-index:6;font-size:16px}
+.chipV.or{background:#7a4200}
+.chipV svg{width:20px;height:20px}
+.runBar{position:absolute;left:0;right:0;bottom:calc(16px + var(--safeB));display:flex;align-items:center;justify-content:center;gap:12px;z-index:6;padding:0 10px}
+.runBar .sq{width:62px;height:62px;border-radius:16px;background:#1e1e1ee8;border:2px solid #333;display:grid;place-items:center;flex:none}
+.runBar .sq svg{width:26px;height:26px}
+.runBar .mid{flex:1;max-width:420px;height:76px;background:#1e1e1ee8;border:2px solid #333;border-radius:38px;display:flex;align-items:center;gap:10px;padding:0 18px}
+.runBar .mid svg{width:24px;height:24px;flex:none}
+.ear{display:flex;align-items:center;gap:10px;justify-content:center;width:100%;font-size:14px;color:#ccc}
+.ear i{width:12px;height:12px;border-radius:50%;background:#666}
+.ear.on i{background:var(--grn);box-shadow:0 0 0 0 #3ccf6e88;animation:pulse 1.4s infinite}
+.ear.fala i{background:var(--or)}
+@keyframes pulse{70%{box-shadow:0 0 0 10px #3ccf6e00}}
+.recDot{display:flex;align-items:center;gap:6px;background:#000c;border-radius:20px;padding:8px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.recDot i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.remain{position:absolute;right:14px;top:calc(82px + var(--safeT));background:#000a;border-radius:12px;padding:6px 10px;font-size:14px;z-index:5;font-variant-numeric:tabular-nums}
+.count{position:absolute;inset:0;display:grid;place-items:center;font-size:30vw;font-weight:700;color:var(--or);z-index:8;background:#0008}
+.spenFlash{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);background:#000c;border:2px solid var(--or);color:var(--or);border-radius:20px;padding:14px 22px;font-size:20px;z-index:9;pointer-events:none}
+/* resultado */
+.tabs{display:flex;gap:6px;background:var(--bg2);border-radius:14px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px 4px;border-radius:10px;font-size:14px}
+.tabs button.on{background:var(--or);color:#111;font-weight:600}
+.txt{background:var(--bg2);border-radius:14px;padding:14px;font-size:17px;line-height:1.5;white-space:pre-wrap}
+.ins{color:var(--grn);font-weight:600}
+.del{color:#ff8080;text-decoration:line-through;opacity:.75}
+.trc{color:var(--yel);font-weight:600}
+.dsc{color:#777;text-decoration:line-through}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 2px 12px}
+/* gravações */
+.rec{display:flex;gap:12px;background:var(--bg2);border-radius:16px;padding:10px;margin-bottom:12px;align-items:center}
+.rec .th{width:84px;height:84px;border-radius:12px;background:#000;display:grid;place-items:center;overflow:hidden;flex:none}
+.rec .th video{width:100%;height:100%;object-fit:cover}
+.rec .th svg{width:34px;height:34px;color:#888}
+.rec .info{flex:1;min-width:0}
+.rec .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan{background:var(--bg2);border:1px solid #333;border-radius:18px;padding:16px;margin-bottom:16px}
+.bar{height:10px;background:#ddd;border-radius:6px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;background:var(--or)}
+.empty{text-align:center;padding:40px 20px;color:var(--tx2)}
+.empty svg{width:120px;height:120px;color:#666}
+/* temporizador */
+#tm{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:30px}
+#tm svg.ring{width:min(70vw,320px);height:min(70vw,320px)}
+#tmTxt{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums}
+.tmC{display:flex;align-items:center;gap:40px}
+.tmC .cb{width:74px;height:74px;border:4px solid #a0a0a8}
+.tmC .cb svg{width:34px;height:34px;color:#a0a0a8}
+kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
+.test{background:#000;border-radius:12px;padding:12px;min-height:90px;font-size:17px;margin:10px 0}
+.lvl{height:8px;background:#333;border-radius:4px;overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--grn);transition:width .1s}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="views" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+  <nav class="nav" id="nav"></nav>
+</div>
+<div id="layer"></div>
+<audio id="silAudio" loop playsinline></audio>
+<script>
+'use strict';
+/* =========================================================
+   PONTO · Teleprompter com voz — v1.0.0
+   Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
+   ========================================================= */
+const APP_V = '1.0.0';
+const KEY = 'ponto.v1';
+const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
+const APK_URL = 'https://github.com/danielsquartel-prog/teleprompter-voz/releases/download/apk/Ponto.apk';
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmtT = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); };
+const fmtSrt = s => { const ms = Math.max(0, Math.round(s * 1000)); const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, ss = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')},${String(r).padStart(3,'0')}`; };
+const hoje = () => new Date().toISOString();
+const dataBR = iso => { const d = new Date(iso); return d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); };
+const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+/* ---------- ícones (traço simples) ---------- */
+const I = {
+  doc:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5zM8 13h8v1.6H8zm0 3.4h8V18H8z"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7v10l-5.5-3.5"/></svg>',
+  timer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 13 9 9M12 3v2M9.5 2.5h5"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>',
+  swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M20 5H8a4 4 0 0 0-4 4v1M7 22l-3-3 3-3"/><path d="M4 19h12a4 4 0 0 0 4-4v-1"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.3V21h3.7l11-11-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg>',
+  tt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 8h9v3H8v9H5v-9H2zm8-4h12v3h-4.5v13h-3V7H10z"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zm3.5 7L19 5v14z"/></svg>',
+  next:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5v17L20.5 12z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a5.3 5.3 0 0 1-10.6 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>',
+  walk:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="13" cy="4" r="2"/><path d="M9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3A7.3 7.3 0 0 0 19 13v-2a5 5 0 0 1-4.3-2.4l-1-1.6a2 2 0 0 0-1.7-1 2 2 0 0 0-.8.2L6 8.3V13h2V9.6z"/></svg>',
+  run:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="13.5" cy="4" r="2"/><path d="M10.6 19.6 9.6 22 5 21l.4-2 3.3.6 1.8-6.4-1.3.7V17h-2v-4.5l4.6-2.4a2 2 0 0 1 2.4.4l1.3 1.6A6.8 6.8 0 0 0 20 14.5v2a8.7 8.7 0 0 1-5.2-2.6l-.6 3 2.1 2V23h-2v-4.4l-2.1-1.7z"/></svg>',
+  full:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  alL:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v2H3zm0 4h12v2H3zm0 4h18v2H3zm0 4h12v2H3zm0 4h18v2H3z"/></svg>',
+  mirH:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v20M10 18H3l7-12zM14 18h7l-7-12z"/><path d="M5 3h14M5 3l1.5-1.2M5 3l1.5 1.2M19 3l-1.5-1.2M19 3l-1.5 1.2"/></svg>',
+  mirV:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 4v16M8 4l-1.5 1.5M8 4l1.5 1.5M8 20l-1.5-1.5M8 20l1.5-1.5M12 12h9M12 3l9 7H12zM12 21l9-7H12z"/></svg>',
+  cue:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+  move:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 3h-2v4h-2V5H9zm0 20-3-3h2v-4h2v4h2zM2 12l3-3v2h4v2H5v2zm20 0-3 3v-2h-4v-2h4V9z"/><circle cx="12" cy="12" r="1.8"/></svg>',
+  frame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="1.5"/></svg>',
+  spen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 3l4 4L9 19l-5 1 1-5zM14 6l4 4"/></svg>',
+  dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21" stroke-linecap="round"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  wave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.2v.1" stroke-linecap="round"/></svg>',
+  hl:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.2 3.4 20.6 8.8 11 18.4H5.6v-5.4zM3 20.5h18V22H3z"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="6" r="1.8"/><circle cx="4" cy="12" r="1.8"/><circle cx="4" cy="18" r="1.8"/><path d="M8 5h13v2H8zm0 6h13v2H8zm0 6h13v2H8z"/></svg>',
+};
+
+/* =========================================================
+   ESTADO
+   ========================================================= */
+const CFG0 = {
+  fonte: 42, alinh: 'esq', margem: 5, cue: 0.30, mostrarCue: false,
+  espelhoH: false, espelhoV: false, contagem: 0, tempoRestante: false,
+  modo: 'voz', pxSeg: 60, tempoTotalS: 60, ppm: 150,
+  voz: { lang: 'pt-BR', sensib: 'media', mic: 'default', palavraErro: 'erro', gravarAudio: true },
+  spen: { click: 'pausar', double_click: 'erro', swipe_left: 'parAnt', swipe_right: 'parProx', swipe_up: 'fonteMais', swipe_down: 'fonteMenos', circle_cw: 'gravar' },
+  cam: { res: '1080', lado: 'user' }, telaAcesa: true, telaCheia: true, cameraModo: false,
+  timer: { metaS: 60 }, autoUpd: true
+};
+let S;
+function demo() {
+  return `<p><b>Bem-vindo ao Ponto!</b></p><p>Leia isto em voz alta e veja o que acontece. No modo Voz, o texto escuta você e anda no seu ritmo. Pare para respirar e ele espera. Volte a falar e ele acompanha.</p><p><span class="cena">[Tudo entre colchetes é marcação de cena.]</span> Fica em laranja e a voz pula esse trecho, então você pode deixar lembretes em qualquer parte do roteiro.</p><p>Errou uma frase? Diga erro, faça uma pausa curta e comece a frase de novo. O texto volta para o início da frase e o trecho errado fica marcado para corte.</p><p>No fim, toque em Concluir. Você recebe a transcrição do que falou de verdade, a comparação com o roteiro, a lista de cortes e a legenda pronta.</p><p>Com a S Pen, um toque no botão pausa e continua. Dois toques marcam erro.</p><p>Agora levante o olhar e fale.</p>`;
+}
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !S.roteiros) {
+    S = { v: 1, rev: 0, pastas: [], roteiros: [], gravs: [], cfg: {} };
+    S.roteiros.push({ id: uid(), pastaId: null, titulo: 'Demonstração', html: demo(), criado: hoje(), editado: hoje(), pos: 0 });
+  }
+  S.cfg = Object.assign({}, CFG0, S.cfg || {});
+  S.cfg.voz = Object.assign({}, CFG0.voz, S.cfg.voz || {});
+  S.cfg.spen = Object.assign({}, CFG0.spen, S.cfg.spen || {});
+  S.cfg.cam = Object.assign({}, CFG0.cam, S.cfg.cam || {});
+  S.cfg.timer = Object.assign({}, CFG0.timer, S.cfg.timer || {});
+  S.gravs = S.gravs || []; S.pastas = S.pastas || [];
+}
+let saveT = 0;
+function save(now) {
+  clearTimeout(saveT);
+  const f = () => {
+    try {
+      // junta alterações feitas por outra janela (ícone + Chrome)
+      const cur = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (cur && cur.rev > S.rev) mergeFrom(cur);
+      S.rev = (S.rev || 0) + 1;
+      localStorage.setItem(KEY, JSON.stringify(S));
+    } catch (e) { toast('Não foi possível salvar: espaço cheio?'); }
+  };
+  if (now) f(); else saveT = setTimeout(f, 250);
+}
+function mergeFrom(o) {
+  const byId = (a, b) => { const m = new Map(a.map(x => [x.id, x])); for (const x of b) { const y = m.get(x.id); if (!y || (x.editado || '') > (y.editado || '')) m.set(x.id, x); } return [...m.values()]; };
+  S.roteiros = byId(S.roteiros, o.roteiros || []).filter(r => !(o.apagados || []).includes(r.id));
+  S.pastas = byId(S.pastas, o.pastas || []);
+  S.gravs = byId(S.gravs, o.gravs || []);
+  S.rev = o.rev;
+}
+window.addEventListener('storage', e => { if (e.key === KEY && !RD.on && !ED.on) { load(); render(); } });
+
+/* ---------- IndexedDB (vídeos, áudios, transcrições) ---------- */
+const DB = (() => {
+  let p;
+  const open = () => p || (p = new Promise((ok, no) => {
+    const r = indexedDB.open('ponto', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('blobs'); d.createObjectStore('chunks'); d.createObjectStore('kv'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+  const tx = async (st, mode, fn) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction(st, mode); const s = t.objectStore(st); let out; Promise.resolve(fn(s)).then(v => out = v); t.oncomplete = () => ok(out && out.result !== undefined && out instanceof IDBRequest ? out.result : out); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); };
+  const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return {
+    put: (st, k, v) => tx(st, 'readwrite', s => { s.put(v, k); }),
+    get: async (st, k) => { const d = await open(); return req(d.transaction(st).objectStore(st).get(k)); },
+    del: (st, k) => tx(st, 'readwrite', s => { s.delete(k); }),
+    keys: async st => { const d = await open(); return req(d.transaction(st).objectStore(st).getAllKeys()); },
+    range: async (st, lo, hi) => { const d = await open(); return req(d.transaction(st).objectStore(st).getAll(IDBKeyRange.bound(lo, hi))); },
+    delRange: (st, lo, hi) => tx(st, 'readwrite', s => { s.delete(IDBKeyRange.bound(lo, hi)); }),
+  };
+})();
+
+/* =========================================================
+   TEXTO: normalização, números por extenso, palavras
+   ========================================================= */
+const UN = ['zero','um','dois','tres','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const DZ = ['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const CT = ['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+const ORD = ['','primeiro','segundo','terceiro','quarto','quinto','sexto','setimo','oitavo','nono','decimo'];
+function n3(n) {
+  if (n === 100) return 'cem';
+  const c = Math.floor(n / 100), r = n % 100, p = [];
+  if (c) p.push(CT[c]);
+  if (r) { if (r < 20) p.push(UN[r]); else { const d = Math.floor(r / 10), u = r % 10; p.push(u ? DZ[d] + ' e ' + UN[u] : DZ[d]); } }
+  return p.join(' e ');
+}
+function numExt(n) {
+  if (!isFinite(n)) return '';
+  if (n === 0) return 'zero';
+  if (n >= 1e9) return String(n).split('').map(d => UN[+d]).join(' ');
+  const mi = Math.floor(n / 1e6), mil = Math.floor(n / 1000) % 1000, r = n % 1000, parts = [];
+  if (mi) parts.push(mi === 1 ? 'um milhao' : n3(mi) + ' milhoes');
+  if (mil) parts.push(mil === 1 ? 'mil' : n3(mil) + ' mil');
+  if (r) parts.push((parts.length && (r < 100 || r % 100 === 0) ? 'e ' : '') + n3(r));
+  return parts.join(' ');
+}
+function semAcento(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+/** texto → lista de palavras normalizadas (minúsculas, sem acento, números por extenso) */
+function norm(txt) {
+  let s = ' ' + String(txt) + ' ';
+  s = s.replace(/(\d)\.(?=\d{3}(\D|$))/g, '$1');                 // 1.000 → 1000
+  s = s.replace(/R\$\s?(\d+)(,\d+)?/gi, (m, a) => a + ' reais');
+  s = s.replace(/(\d+),(\d+)/g, (m, a, b) => a + ' virgula ' + b);
+  s = s.replace(/(\d+)\s?%/g, '$1 por cento');
+  s = s.replace(/\b(\d{1,2})\s?([ºª°]|o(?![a-z]))/gi, (m, a) => (+a <= 10 ? ' ' + ORD[+a] + ' ' : a));
+  s = s.replace(/\d+/g, m => ' ' + numExt(parseInt(m, 10)) + ' ');
+  s = semAcento(s.toLowerCase()).replace(/[^a-z0-9\s]/g, ' ');
+  return s.split(/\s+/).filter(Boolean);
+}
+const STOP = new Set('e o a os as de da do das dos que um uma uns umas em no na nos nas pra pro para por com se eu tu voce ele ela isso isto nao ja mas ou me te lhe ao aos sim so mais bem ai la ta tem foi ser e eh entao'.split(' '));
+const wt = w => STOP.has(w) ? 0.35 : 1;
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let p = new Array(n + 1), c = new Array(n + 1);
+  for (let j = 0; j <= n; j++) p[j] = j;
+  for (let i = 1; i <= m; i++) { c[0] = i; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); [p, c] = [c, p]; }
+  return p[n];
+}
+function sim(a, b) {
+  if (a === b) return 1;
+  if (a.length <= 3 || b.length <= 3) return 0;
+  return 1 - lev(a, b) / Math.max(a.length, b.length);
+}
+const SIM_OK = 0.72;
+
+/** HTML do roteiro → HTML seguro (b, i, u, mark, listas, parágrafos) */
+function sanitize(html) {
+  const t = document.createElement('template'); t.innerHTML = html || '';
+  const out = document.createElement('div');
+  const walk = (src, dst) => {
+    for (const n of [...src.childNodes]) {
+      if (n.nodeType === 3) { dst.appendChild(document.createTextNode(n.nodeValue)); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName.toLowerCase();
+      let el = null;
+      if (tag === 'b' || tag === 'strong') el = document.createElement('b');
+      else if (tag === 'i' || tag === 'em') el = document.createElement('i');
+      else if (tag === 'u') el = document.createElement('u');
+      else if (tag === 'mark') el = document.createElement('mark');
+      else if (tag === 'ul' || tag === 'ol' || tag === 'li') el = document.createElement(tag);
+      else if (tag === 'br') { dst.appendChild(document.createElement('br')); continue; }
+      else if (tag === 'p' || tag === 'div' || /^h[1-6]$/.test(tag) || tag === 'blockquote') el = document.createElement('p');
+      else if (tag === 'span' || tag === 'font') {
+        const st = (n.getAttribute('style') || '').toLowerCase();
+        if (/background/.test(st) && !/transparent|initial|inherit/.test(st)) el = document.createElement('mark');
+        else if (/font-weight:\s*(bold|[6-9]00)/.test(st)) el = document.createElement('b');
+        else if (/italic/.test(st)) el = document.createElement('i');
+      }
+      if (el) { walk(n, el); dst.appendChild(el); } else walk(n, dst);
+    }
+  };
+  walk(t.content, out);
+  // parágrafos vazios repetidos
+  return out.innerHTML.replace(/(<p><br><\/p>){2,}/g, '<p><br></p>');
+}
+/** marca [ ... ] como cena (laranja) dentro de um elemento */
+function marcarCenas(root) {
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+  let dentro = false;
+  for (const tn of nodes) {
+    if (tn.parentElement && tn.parentElement.closest('.cena')) continue;
+    const s = tn.nodeValue; if (!dentro && s.indexOf('[') < 0) continue;
+    const frag = document.createDocumentFragment(); let buf = '', i = 0;
+    const flush = cena => { if (!buf) return; if (cena) { const sp = document.createElement('span'); sp.className = 'cena'; sp.textContent = buf; frag.appendChild(sp); } else frag.appendChild(document.createTextNode(buf)); buf = ''; };
+    for (; i < s.length; i++) {
+      const ch = s[i];
+      if (!dentro && ch === '[') { flush(false); dentro = true; buf = '['; }
+      else if (dentro && ch === ']') { buf += ']'; flush(true); dentro = false; }
+      else buf += ch;
+    }
+    flush(dentro);
+    tn.parentNode.replaceChild(frag, tn);
+  }
+}
+function textoPuro(html) { const d = document.createElement('div'); d.innerHTML = html; $$('p,li,br', d).forEach(e => e.insertAdjacentText(e.tagName === 'BR' ? 'afterend' : 'beforeend', '\n')); return d.textContent; }
+function contarPalavras(html) { const t = textoPuro(html).replace(/\[[^\]]*\]/g, ' '); return (t.match(/\S+/g) || []).length; }
+
+/* =========================================================
+   UI BÁSICA
+   ========================================================= */
+let R = { tab: 'roteiros', pasta: null, busca: '' };
+function toast(msg, ms = 2400) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function closeLayer() { $('#layer').innerHTML = ''; }
+function sheet(html, onClose) {
+  const bg = document.createElement('div'); bg.className = 'sheetbg';
+  bg.innerHTML = `<div class="sheet"><div class="grip"></div>${html}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) { bg.remove(); onClose && onClose(); } });
+  $('#layer').appendChild(bg); return bg.firstElementChild;
+}
+function ask(titulo, valor, ok, tipo = 'text') {
+  const sh = sheet(`<h3>${esc(titulo)}</h3><input id="askIn" type="${tipo}" value="${esc(valor)}"><div class="row" style="margin-top:14px"><button class="btn" data-x>Cancelar</button><button class="btn or" data-ok>OK</button></div>`);
+  const inp = $('#askIn', sh); setTimeout(() => { inp.focus(); inp.select && inp.select(); }, 50);
+  const fim = v => { sh.parentElement.remove(); if (v !== null) ok(v); };
+  $('[data-x]', sh).onclick = () => fim(null);
+  $('[data-ok]', sh).onclick = () => fim(inp.value.trim());
+  inp.onkeydown = e => { if (e.key === 'Enter') fim(inp.value.trim()); };
+}
+function confirmar(msg, okTxt, ok) {
+  const sh = sheet(`<h3 style="font-size:18px">${esc(msg)}</h3><div class="row"><button class="btn" data-x>Cancelar</button><button class="btn red" data-ok>${esc(okTxt)}</button></div>`);
+  $('[data-x]', sh).onclick = () => sh.parentElement.remove();
+  $('[data-ok]', sh).onclick = () => { sh.parentElement.remove(); ok(); };
+}
+function menu(itens) {
+  const sh = sheet(itens.map((it, i) => `<button class="li" style="width:100%;text-align:left" data-i="${i}"><div class="tx"><b${it.red ? ' style="color:#ff8080"' : ''}>${esc(it.t)}</b></div></button>`).join(''));
+  $$('[data-i]', sh).forEach(b => b.onclick = () => { sh.parentElement.remove(); itens[+b.dataset.i].f(); });
+}
+function setRangeFill(inp) { const p = (inp.value - inp.min) / (inp.max - inp.min) * 100; inp.style.setProperty('--p', p + '%'); }
+
+const TABS = [['roteiros', 'Scripts', I.doc], ['gravacoes', 'Gravações', I.cam], ['timer', 'Temporizador', I.timer], ['ajustes', 'Ajustes', I.gear]];
+function render() {
+  $('#nav').innerHTML = TABS.map(([k, t, ic]) => `<button class="${R.tab === k ? 'on' : ''}" data-tab="${k}">${ic}<span>${t}</span></button>`).join('');
+  $$('#nav [data-tab]').forEach(b => b.onclick = () => { R.tab = b.dataset.tab; render(); });
+  const v = $('#views');
+  const sc = v.querySelector('.main'); const keep = sc && v.dataset.tab === R.tab ? sc.scrollTop : 0;
+  v.dataset.tab = R.tab;
+  if (R.tab === 'roteiros') v.innerHTML = vRoteiros();
+  else if (R.tab === 'gravacoes') v.innerHTML = vGravs();
+  else if (R.tab === 'timer') v.innerHTML = vTimer();
+  else v.innerHTML = vAjustes();
+  const ns = v.querySelector('.main'); if (ns) ns.scrollTop = keep;
+  bind[R.tab] && bind[R.tab]();
+}
+const bind = {};
+
+/* ---------- ROTEIROS ---------- */
+function vRoteiros() {
+  const q = semAcento(R.busca.toLowerCase());
+  let ls = S.roteiros.filter(r => R.pasta === null || r.pastaId === R.pasta);
+  if (q) ls = S.roteiros.filter(r => semAcento((r.titulo + ' ' + textoPuro(r.html)).toLowerCase()).includes(q));
+  ls.sort((a, b) => (b.editado || '').localeCompare(a.editado || ''));
+  const pastas = S.pastas.slice().sort((a, b) => a.nome.localeCompare(b.nome));
+  return `<div class="top"><button class="ib" id="btBusca">${I.search}</button><h1>Roteiros</h1><button class="ib" id="btMais">${I.dots}</button></div>
+  <div class="main">
+    ${R.buscaOn ? `<input id="inBusca" placeholder="Buscar no título ou no texto" value="${esc(R.busca)}" style="margin-bottom:14px">` : ''}
+    <h2>Pastas <button class="add" id="addPasta">+</button></h2>
+    <div class="chips">${pastas.length ? `<button class="chip ${R.pasta === null ? 'on' : ''}" data-p="">Todos</button>` + pastas.map(p => `<button class="chip ${R.pasta === p.id ? 'on' : ''}" data-p="${p.id}">${esc(p.nome)}</button>`).join('') : '<span class="muted small">Você ainda não tem pastas. Toque no “+” para criar.</span>'}</div>
+    <h2>Roteiros <button class="add" id="addRot">+</button></h2>
+    ${ls.length ? `<div class="grid">${ls.map(r => {
+      const pv = textoPuro(r.html).replace(/\n+/g, '\n').trim().slice(0, 220);
+      const n = contarPalavras(r.html);
+      return `<div class="card" data-r="${r.id}"><div class="pv">${esc(pv).replace(/\[([^\]]*)\]/g, '<span class="cena">[$1]</span>')}</div><div class="tt">${esc(r.titulo)}</div><div class="mt">${n} palavras · ~${fmtT(n / S.cfg.ppm * 60)}</div></div>`;
+    }).join('')}</div>` : `<div class="empty">Nenhum roteiro ${q ? 'encontrado' : 'nesta pasta'}.</div>`}
+  </div>`;
+}
+let lpT = 0;
+bind.roteiros = () => {
+  $('#addRot').onclick = () => { const r = { id: uid(), pastaId: R.pasta, titulo: 'Novo roteiro', html: '<p><br></p>', criado: hoje(), editado: hoje(), pos: 0 }; S.roteiros.push(r); save(); abrirEditor(r.id, true); };
+  $('#addPasta').onclick = () => ask('Nome da pasta', '', n => { if (!n) return; const p = { id: uid(), nome: n, editado: hoje() }; S.pastas.push(p); R.pasta = p.id; save(); render(); });
+  $$('[data-p]').forEach(b => {
+    b.onclick = () => { R.pasta = b.dataset.p || null; render(); };
+    if (b.dataset.p) b.oncontextmenu = e => { e.preventDefault(); menuPasta(b.dataset.p); };
+    if (b.dataset.p) { b.addEventListener('touchstart', () => { lpT = setTimeout(() => { lpT = -1; menuPasta(b.dataset.p); }, 550); }, { passive: true }); b.addEventListener('touchend', e => { if (lpT === -1) e.preventDefault(); clearTimeout(lpT); }); }
+  });
+  $$('[data-r]').forEach(c => {
+    const id = c.dataset.r;
+    c.onclick = () => { if (lpT === -1) { lpT = 0; return; } abrirLeitor(id); };
+    c.oncontextmenu = e => { e.preventDefault(); menuRoteiro(id); };
+    c.addEventListener('touchstart', () => { lpT = setTimeout(() => { lpT = -1; vib(20); menuRoteiro(id); }, 550); }, { passive: true });
+    c.addEventListener('touchmove', () => clearTimeout(lpT), { passive: true });
+    c.addEventListener('touchend', () => clearTimeout(lpT));
+  });
+  $('#btBusca').onclick = () => { R.buscaOn = !R.buscaOn; if (!R.buscaOn) R.busca = ''; render(); const i = $('#inBusca'); if (i) i.focus(); };
+  const ib = $('#inBusca'); if (ib) ib.oninput = () => { R.busca = ib.value; const pos = ib.selectionStart; render(); const j = $('#inBusca'); j.focus(); j.setSelectionRange(pos, pos); };
+  $('#btMais').onclick = () => menu([
+    { t: 'Colar roteiro novo da área de transferência', f: colarNovo },
+    { t: 'Importar arquivo de texto (.txt / .md)', f: importarTxt },
+    { t: 'Exportar backup dos roteiros', f: exportarBackup },
+    { t: 'Restaurar backup', f: importarBackup },
+  ]);
+};
+function menuRoteiro(id) {
+  const r = S.roteiros.find(x => x.id === id); if (!r) return;
+  menu([
+    { t: 'Ler', f: () => abrirLeitor(id) },
+    { t: 'Editar', f: () => abrirEditor(id) },
+    { t: 'Renomear', f: () => ask('Título', r.titulo, v => { if (v) { r.titulo = v; r.editado = hoje(); save(); render(); } }) },
+    { t: 'Duplicar', f: () => { const c = Object.assign({}, r, { id: uid(), titulo: r.titulo + ' (cópia)', criado: hoje(), editado: hoje(), pos: 0 }); S.roteiros.push(c); save(); render(); } },
+    { t: 'Mover para pasta', f: () => menu([{ t: 'Sem pasta', f: () => { r.pastaId = null; r.editado = hoje(); save(); render(); } }].concat(S.pastas.map(p => ({ t: p.nome, f: () => { r.pastaId = p.id; r.editado = hoje(); save(); render(); } })))) },
+    { t: 'Exportar como .txt', f: () => salvarArquivo(nomeArq(r.titulo) + '.txt', 'text/plain', new Blob([textoPuro(r.html)], { type: 'text/plain' })) },
+    { t: 'Apagar', red: true, f: () => apagarRoteiro(id) },
+  ]);
+}
+function apagarRoteiro(id) {
+  const i = S.roteiros.findIndex(x => x.id === id); if (i < 0) return;
+  const [r] = S.roteiros.splice(i, 1); S.apagados = (S.apagados || []).concat(id).slice(-200); save(); render();
+  const t = document.createElement('div'); t.className = 'toast'; t.style.pointerEvents = 'auto';
+  t.innerHTML = `Roteiro apagado · <button style="color:var(--or);font-weight:700">DESFAZER</button>`;
+  $('button', t).onclick = () => { S.roteiros.push(r); S.apagados = S.apagados.filter(x => x !== id); save(); render(); t.remove(); };
+  document.body.appendChild(t); setTimeout(() => t.remove(), 5000);
+}
+function menuPasta(pid) {
+  const p = S.pastas.find(x => x.id === pid); if (!p) return;
+  menu([
+    { t: 'Renomear pasta', f: () => ask('Nome da pasta', p.nome, v => { if (v) { p.nome = v; p.editado = hoje(); save(); render(); } }) },
+    { t: 'Apagar pasta (os roteiros ficam)', red: true, f: () => { S.pastas = S.pastas.filter(x => x.id !== pid); S.roteiros.forEach(r => { if (r.pastaId === pid) r.pastaId = null; }); if (R.pasta === pid) R.pasta = null; save(); render(); } },
+  ]);
+}
+function txtParaHtml(t) { return String(t).replace(/\r/g, '').split(/\n/).map(l => `<p>${esc(l) || '<br>'}</p>`).join(''); }
+async function colarNovo() {
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) {}
+  if (!t) { toast('Nada copiado (ou o celular não deixou ler). Crie um roteiro e cole no editor.'); return; }
+  const tit = (t.trim().split('\n')[0] || 'Roteiro colado').slice(0, 60);
+  const r = { id: uid(), pastaId: R.pasta, titulo: tit, html: txtParaHtml(t.trim()), criado: hoje(), editado: hoje(), pos: 0 };
+  S.roteiros.push(r); save(); render(); toast('Roteiro criado');
+}
+function escolherArquivo(accept, cb) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
+function importarTxt() {
+  escolherArquivo('.txt,.md,text/plain,text/markdown', async f => {
+    let t = await f.text(); t = t.replace(/^---[\s\S]*?---\s*/, ''); // tira frontmatter
+    let html = txtParaHtml(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/<p>#+\s*(.*?)<\/p>/g, '<p><b>$1</b></p>');
+    const r = { id: uid(), pastaId: R.pasta, titulo: f.name.replace(/\.\w+$/, ''), html: sanitize(html), criado: hoje(), editado: hoje(), pos: 0 };
+    S.roteiros.push(r); save(); render(); toast('Roteiro importado');
+  });
+}
+function exportarBackup() {
+  const b = { app: 'ponto', v: APP_V, em: hoje(), pastas: S.pastas, roteiros: S.roteiros, cfg: S.cfg };
+  salvarArquivo('ponto-backup-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json', new Blob([JSON.stringify(b)], { type: 'application/json' }));
+}
+function importarBackup() {
+  escolherArquivo('.json,application/json', async f => {
+    try {
+      const b = JSON.parse(await f.text()); if (b.app !== 'ponto') throw 0;
+      const m = new Map(S.roteiros.map(r => [r.id, r])); let n = 0;
+      for (const r of b.roteiros || []) { const y = m.get(r.id); if (!y || (r.editado || '') > (y.editado || '')) { m.set(r.id, r); n++; } }
+      S.roteiros = [...m.values()];
+      const mp = new Map(S.pastas.map(p => [p.id, p])); for (const p of b.pastas || []) if (!mp.has(p.id)) mp.set(p.id, p); S.pastas = [...mp.values()];
+      save(true); render(); toast(n + ' roteiro(s) restaurado(s). Nada foi apagado.');
+    } catch (e) { toast('Arquivo de backup inválido'); }
+  });
+}
+
+/* =========================================================
+   SALVAR / COMPARTILHAR ARQUIVOS
+   ========================================================= */
+function nomeArq(s) { return semAcento(String(s)).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'ponto'; }
+async function salvarArquivo(nome, mime, blob, compartilhar) {
+  if (APK && window.PontoAPK && PontoAPK.salvarIni) {
+    try {
+      const id = PontoAPK.salvarIni(nome, mime);
+      const CH = 3 * 256 * 1024; // múltiplo de 3 para base64 sem padding no meio
+      for (let o = 0; o < blob.size; o += CH) {
+        const b = new Uint8Array(await blob.slice(o, o + CH).arrayBuffer());
+        let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+        PontoAPK.salvarParte(id, btoa(s));
+      }
+      PontoAPK.salvarFim(id, !!compartilhar);
+      return;
+    } catch (e) { toast('Falha ao salvar: ' + e.message); return; }
+  }
+  const file = new File([blob], nome, { type: mime });
+  if (compartilhar && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: nome }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  toast('Salvo em Downloads: ' + nome);
+}
+
+/* =========================================================
+   EDITOR
+   ========================================================= */
+const ED = { on: false, id: null, fs: 22 };
+function abrirEditor(id, novo) {
+  const r = S.roteiros.find(x => x.id === id); if (!r) return;
+  ED.on = true; ED.id = id;
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ed';
+  ov.innerHTML = `<div class="top"><button class="ib" id="edBack" style="color:var(--or)">${I.back}</button>
+    <div style="flex:1;text-align:center"><input id="edTit" value="${esc(r.titulo)}"><div class="small muted" id="edCnt"></div></div>
+    <button class="btn or sm" id="edSave">Salvar</button></div>
+    <div id="edBody" contenteditable="true" spellcheck="true">${r.html}</div>
+    <div id="edBar">
+      <button data-c="bold">B</button><button data-c="italic" style="font-style:italic;font-family:serif">I</button><button data-c="underline" style="text-decoration:underline">U</button>
+      <button data-c="insertUnorderedList">${I.list}</button><button data-c="hl">${I.hl}</button><button data-c="cena" style="font-size:20px">[ ]</button><button data-c="fs" style="font-size:16px">aA</button><button data-c="ler" style="color:var(--or)">${I.play}</button>
+    </div>`;
+  document.body.appendChild(ov);
+  const body = $('#edBody'); body.style.setProperty('--edfs', ED.fs + 'px');
+  marcarCenas(body);
+  const cnt = () => { const n = contarPalavras(body.innerHTML); $('#edCnt').textContent = `${n} palavras · ~${fmtT(n / S.cfg.ppm * 60)}`; };
+  cnt();
+  let dirty = false, t = 0;
+  const guardar = () => { r.html = sanitize(body.innerHTML); r.titulo = $('#edTit').value.trim() || 'Sem título'; r.editado = hoje(); save(); dirty = false; };
+  body.addEventListener('input', () => { dirty = true; clearTimeout(t); t = setTimeout(() => { guardar(); cnt(); }, 1200); });
+  $('#edTit').addEventListener('input', () => { dirty = true; clearTimeout(t); t = setTimeout(guardar, 1200); });
+  body.addEventListener('blur', () => { if (dirty) guardar(); });
+  body.addEventListener('paste', e => {
+    e.preventDefault();
+    const tx = (e.clipboardData || window.clipboardData).getData('text/plain');
+    const html = txtParaHtml(tx);
+    document.execCommand('insertHTML', false, html);
+  });
+  $$('#edBar button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  $$('#edBar button').forEach(b => b.onclick = () => {
+    const c = b.dataset.c;
+    if (c === 'hl') { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#6b5a14'); document.execCommand('styleWithCSS', false, false); }
+    else if (c === 'cena') {
+      const sel = getSelection(); const txt = sel.toString();
+      document.execCommand('insertText', false, '[' + txt + ']');
+      if (!txt) { try { sel.modify('move', 'backward', 'character'); } catch (e) {} }
+    }
+    else if (c === 'fs') { ED.fs = ED.fs >= 34 ? 16 : ED.fs + 6; body.style.setProperty('--edfs', ED.fs + 'px'); }
+    else if (c === 'ler') { guardar(); fechar(); abrirLeitor(r.id); return; }
+    else document.execCommand(c, false, null);
+    dirty = true; body.dispatchEvent(new Event('input'));
+  });
+  const fechar = () => { clearTimeout(t); if (dirty) guardar(); ov.remove(); ED.on = false; if (window.visualViewport) visualViewport.onresize = null; render(); };
+  $('#edBack').onclick = fechar;
+  $('#edSave').onclick = () => { guardar(); body.innerHTML = r.html; marcarCenas(body); cnt(); toast('Salvo'); };
+  ED.fechar = fechar;
+  if (window.visualViewport) visualViewport.onresize = () => { const kb = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop); $('#edBar').style.setProperty('--kb', kb + 'px'); };
+  if (novo) { setTimeout(() => { $('#edTit').select(); $('#edTit').focus(); }, 80); }
+}
+
+/* =========================================================
+   OUVIDO (reconhecimento de voz)
+   Motor A: Chrome (webkitSpeechRecognition) · APK: SpeechRecognizer do Android pela ponte
+   Emite: on(id, texto, final)
+   ========================================================= */
+const Ear = {
+  ativo: false, rec: null, cb: null, onState: null, id: 0, motor: '',
+  disponivel() { return !!(APK && window.PontoAPK && PontoAPK.temVoz && PontoAPK.temVoz()) || !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+  start(cb, onState) {
+    this.cb = cb; this.onState = onState; this.ativo = true;
+    if (APK && window.PontoAPK && PontoAPK.temVoz && PontoAPK.temVoz()) { this.motor = 'android'; PontoAPK.ouvir(true, S.cfg.voz.lang); onState && onState('on'); return true; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { onState && onState('sem'); return false; }
+    this.motor = 'chrome';
+    const mk = () => {
+      const r = new SR(); r.lang = S.cfg.voz.lang; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+      const base = this.id; let maxI = -1;
+      r.onresult = ev => {
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const res = ev.results[i]; maxI = Math.max(maxI, i);
+          this.cb && this.cb(base + i, res[0].transcript, res.isFinal);
+        }
+        this.onState && this.onState('fala');
+      };
+      r.onerror = e => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.ativo = false; this.onState && this.onState('negado'); }
+        else if (e.error === 'network') this.onState && this.onState('rede');
+        else if (e.error === 'audio-capture') this.onState && this.onState('mic');
+      };
+      r.onend = () => { this.id = base + maxI + 1 + 1; if (this.ativo) { setTimeout(() => { if (this.ativo) { try { this.rec = mk(); this.rec.start(); } catch (e) {} } }, 120); } else this.onState && this.onState('off'); };
+      r.onstart = () => this.onState && this.onState('on');
+      return r;
+    };
+    try { this.rec = mk(); this.rec.start(); } catch (e) { onState && onState('erro'); return false; }
+    return true;
+  },
+  stop() {
+    this.ativo = false;
+    if (this.motor === 'android' && window.PontoAPK) { try { PontoAPK.ouvir(false, ''); } catch (e) {} this.onState && this.onState('off'); }
+    else if (this.rec) { try { this.rec.stop(); } catch (e) {} }
+    this.rec = null;
+  }
+};
+/* ponte do APK: o Android chama window.__fala(id, texto, final) e window.__falaEstado(estado) */
+window.__fala = (id, texto, final) => { if (Ear.ativo && Ear.cb) { Ear.cb(100000 + id, texto, !!final); Ear.onState && Ear.onState('fala'); } };
+window.__falaEstado = st => { Ear.onState && Ear.onState(st); };
+
+/* =========================================================
+   LEITOR (teleprompter)
+   ========================================================= */
+const RD = {
+  on: false, r: null, rodando: false, words: [], NW: [], paras: [], cur: 0, vcur: 0, maxCur: 0,
+  pos: 0, tops: null, raf: 0, last: 0, wpos: 0, userScroll: false, sess: null, gravando: false,
+  camStream: null, falaT: 0, ritmo: [], tReach: [], perdidoT: 0,
+};
+function construirTexto(html, cont) {
+  cont.innerHTML = sanitize(html);
+  marcarCenas(cont);
+  const words = [], NW = [], paras = [];
+  let pIdx = -1;
+  const blocks = new Set();
+  const tw = document.createTreeWalker(cont, NodeFilter.SHOW_TEXT);
+  const tns = []; while (tw.nextNode()) tns.push(tw.currentNode);
+  for (const tn of tns) {
+    const blk = tn.parentElement.closest('p,li') || cont;
+    if (!blocks.has(blk)) { blocks.add(blk); pIdx++; paras.push({ wi: words.length, nw: NW.length }); }
+    const cena = !!tn.parentElement.closest('.cena');
+    const frag = document.createDocumentFragment();
+    for (const tok of tn.nodeValue.split(/(\s+)/)) {
+      if (!tok) continue;
+      if (/^\s+$/.test(tok)) { frag.appendChild(document.createTextNode(tok)); continue; }
+      const sp = document.createElement('span'); sp.className = 'w' + (cena ? ' cena' : ''); sp.textContent = tok;
+      const wi = words.length; sp.dataset.i = wi;
+      const ns = cena ? [] : norm(tok);
+      words.push({ el: sp, t: tok, p: pIdx, cena, nw0: NW.length, nwN: ns.length });
+      for (const n of ns) NW.push({ n, wi });
+      frag.appendChild(sp);
+    }
+    tn.parentNode.replaceChild(frag, tn);
+  }
+  // fim de frase: palavra que termina com . ! ? :
+  words.forEach((w, i) => { w.fimFrase = /[.!?…:]["'”»)]*$/.test(w.t); });
+  return { words, NW, paras };
+}
+function abrirLeitor(id) {
+  const r = S.roteiros.find(x => x.id === id); if (!r) return;
+  RD.on = true; RD.r = r; RD.rodando = false; RD.sess = null; RD.gravando = false;
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'rd';
+  ov.innerHTML = `<video id="rdCam" class="hid" playsinline muted autoplay></video>
+  <div id="rdScroll"><div id="rdText"></div></div>
+  <div id="rdCueLine" class="hid"></div><div id="rdCue" class="hid"></div>
+  <div class="rdTop"><button class="circ" id="rdBack" style="color:var(--or)">${I.back}</button>
+    <div class="row" style="flex:0;gap:10px"><span id="rdRec" class="recDot hid"><i></i><span>0:00</span></span>
+    <button class="circ" id="rdFull" title="Tela inteira">${I.full}</button>
+    <button class="pill" id="rdCamBt">${I.swap}<span>Alternar modo</span></button></div></div>
+  <div class="remain hid" id="rdRemain"></div>
+  <div id="rdUi"></div>`;
+  document.body.appendChild(ov);
+  const built = construirTexto(r.html, $('#rdText'));
+  Object.assign(RD, built);
+  RD.cur = 0; RD.vcur = 0; RD.maxCur = 0; RD.tReach = []; RD.wpos = 0;
+  aplicarVisual();
+  // posição salva
+  const startWi = clamp(r.pos || 0, 0, Math.max(0, RD.words.length - 1));
+  if (startWi > 0) { setCursorWi(startWi); }
+  requestAnimationFrame(() => { medir(); RD.pos = S.cfg.modo === 'voz' ? alvoScroll() : alvoScrollWi(startWi); $('#rdScroll').scrollTop = RD.pos; marcarLidos(); });
+  renderRdUi();
+  $('#rdBack').onclick = sairLeitor;
+  $('#rdFull').onclick = () => telaCheia(!estaCheia());
+  $('#rdCamBt').onclick = () => { S.cfg.cameraModo = !S.cfg.cameraModo; save(); aplicarCamera(); renderRdUi(); };
+  const sc = $('#rdScroll');
+  let tx0 = 0, ty0 = 0, mov = false;
+  sc.addEventListener('touchstart', e => { tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; mov = false; RD.userScroll = true; }, { passive: true });
+  sc.addEventListener('touchmove', e => { if (Math.abs(e.touches[0].clientY - ty0) > 10) mov = true; }, { passive: true });
+  sc.addEventListener('touchend', () => { if (!mov) { RD.userScroll = false; if (RD.rodando) pausar(); else if (!RD.uiAberta) tocar(); } else { clearTimeout(RD.usT); RD.usT = setTimeout(fimArraste, 500); } });
+  sc.addEventListener('wheel', () => { RD.userScroll = true; clearTimeout(RD.usT); RD.usT = setTimeout(fimArraste, 500); }, { passive: true });
+  sc.addEventListener('click', e => { if (e.pointerType === 'mouse') { if (RD.rodando) pausar(); else tocar(); } });
+  window.addEventListener('resize', onRdResize);
+  aplicarCamera();
+  if (S.cfg.telaCheia) telaCheia(true);
+  RD.raf = requestAnimationFrame(loop);
+}
+function onRdResize() { if (!RD.on) return; medir(); }
+function fimArraste() {
+  RD.userScroll = false; if (!RD.on) return;
+  RD.pos = $('#rdScroll').scrollTop;
+  // palavra mais próxima da linha de cue
+  const y = RD.pos + cueY(); let best = 0, bd = 1e9;
+  for (let i = 0; i < RD.words.length; i++) { const d = Math.abs(RD.tops[i] - y); if (d < bd) { bd = d; best = i; } if (RD.tops[i] > y + 400) break; }
+  setCursorWi(best, true);
+}
+function cueY() { return $('#rdScroll').clientHeight * S.cfg.cue; }
+function medir() {
+  const sc = $('#rdScroll'); if (!sc) return;
+  $('#rdText').style.setProperty('--top', (sc.clientHeight * S.cfg.cue) + 'px');
+  // offsetTop não sofre com o espelhamento (transform)
+  RD.tops = RD.words.map(w => w.el.offsetTop);
+  RD.lineH = parseFloat(getComputedStyle($('#rdText')).fontSize) * 1.22;
+  const cl = $('#rdCueLine'), ct = $('#rdCue'), y = cueY();
+  cl.style.top = (y + RD.lineH * 0.55) + 'px'; ct.style.top = (y + RD.lineH * 0.55 - 14) + 'px';
+}
+function aplicarVisual() {
+  const c = S.cfg, t = $('#rdText'); if (!t) return;
+  t.style.setProperty('--fs', c.fonte + 'px'); t.style.setProperty('--mg', c.margem + '%');
+  t.className = c.alinh === 'cen' ? 'alc' : c.alinh === 'dir' ? 'alr' : c.alinh === 'jus' ? 'alj' : '';
+  const sx = c.espelhoH ? -1 : 1, sy = c.espelhoV ? -1 : 1;
+  $('#rdScroll').style.transform = (sx < 0 || sy < 0) ? `scale(${sx},${sy})` : '';
+  $('#rdCue').classList.toggle('hid', !c.mostrarCue); $('#rdCueLine').classList.toggle('hid', !c.mostrarCue);
+  $('#rdRemain').classList.toggle('hid', !c.tempoRestante);
+  medir();
+}
+/* mantém a palavra atual na altura do cue ao mudar fonte/margem */
+function reaplicarMantendo() { const wi = curWi(); aplicarVisual(); RD.pos = alvoScrollWi(wi); $('#rdScroll').scrollTop = RD.pos; }
+function curWi() {
+  if (S.cfg.modo === 'voz') return RD.NW[Math.min(RD.cur, RD.NW.length - 1)]?.wi ?? 0;
+  const y = RD.pos + cueY(); let i = 0; while (i < RD.words.length - 1 && RD.tops[i + 1] <= y + 2) i++; return i;
+}
+function alvoScrollWi(wi) { if (!RD.tops || !RD.tops.length) return 0; return Math.max(0, RD.tops[clamp(wi, 0, RD.tops.length - 1)] - cueY()); }
+function alvoScroll() {
+  if (S.cfg.modo === 'voz') {
+    const k = Math.min(Math.floor(RD.vcur), RD.NW.length - 1); if (k < 0) return 0;
+    return alvoScrollWi(RD.NW[k].wi);
+  }
+  return RD.pos;
+}
+function setCursorWi(wi, fromUser) {
+  // primeiro índice NW na palavra wi (ou a próxima falável)
+  let k = 0; for (let i = wi; i < RD.words.length; i++) { if (RD.words[i].nwN) { k = RD.words[i].nw0; break; } k = RD.NW.length; }
+  RD.cur = k; RD.vcur = k; RD.wpos = k;
+  if (S.cfg.modo !== 'voz') { RD.pos = alvoScrollWi(wi); }
+  marcarLidos();
+}
+let lidoAte = -1;
+function marcarLidos() {
+  const wi = S.cfg.modo === 'voz' ? (RD.cur > 0 ? RD.NW[RD.cur - 1].wi : -1) : -1;
+  if (wi === lidoAte) return;
+  const a = Math.min(wi, lidoAte), b = Math.max(wi, lidoAte);
+  for (let i = Math.max(0, a + 1); i <= b && i < RD.words.length; i++) RD.words[i].el.classList.toggle('lido', i <= wi);
+  if (lidoAte === -1 && wi >= 0) for (let i = 0; i <= wi; i++) RD.words[i].el.classList.add('lido');
+  lidoAte = wi;
+}
+function aplicarCamera() {
+  const v = $('#rdCam'); if (!v) return;
+  if (S.cfg.cameraModo) {
+    v.classList.remove('hid');
+    if (!RD.camStream) abrirCamera().catch(e => { toast('Não consegui abrir a câmera: ' + e.message); S.cfg.cameraModo = false; v.classList.add('hid'); renderRdUi(); });
+  } else {
+    v.classList.add('hid');
+    if (RD.camStream && !RD.gravando) { RD.camStream.getTracks().forEach(t => t.stop()); RD.camStream = null; }
+  }
+}
+async function abrirCamera() {
+  const h = S.cfg.cam.res === '720' ? 720 : 1080;
+  const aud = S.cfg.voz.mic && S.cfg.voz.mic !== 'default' ? { deviceId: { exact: S.cfg.voz.mic }, echoCancellation: true, noiseSuppression: true } : { echoCancellation: true, noiseSuppression: true };
+  RD.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.cfg.cam.lado, width: { ideal: h * 16 / 9 }, height: { ideal: h } }, audio: aud });
+  const v = $('#rdCam'); v.srcObject = RD.camStream; v.muted = true; v.style.transform = S.cfg.cam.lado === 'user' ? 'scaleX(-1)' : '';
+  try { await v.play(); } catch (e) {}
+}
+function estaCheia() { return APK ? !!RD.cheia : !!document.fullscreenElement; }
+function telaCheia(on) {
+  RD.cheia = on;
+  if (APK && window.PontoAPK && PontoAPK.telaCheia) { PontoAPK.telaCheia(!!on); return; }
+  try {
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch (e) {}
+}
+document.addEventListener('fullscreenchange', () => { if (RD.on && !document.fullscreenElement && RD.rodando) pausar(); if (RD.on) setTimeout(medir, 200); });
+
+let wakeLock = null;
+async function telaAcesa(on) {
+  if (APK && window.PontoAPK && PontoAPK.telaAcesa) { PontoAPK.telaAcesa(!!on); return; }
+  try { if (on && S.cfg.telaAcesa && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && RD.on && RD.rodando) pausar();
+  if (!document.hidden && RD.on && RD.rodando) telaAcesa(true);
+  if (!document.hidden) chkUpd();
+});
+
+/* ---------- UI do leitor ---------- */
+const MODOS = [['voz', 'Voz'], ['fixa', 'Velocidade fixa'], ['tempo', 'Tempo total'], ['ppm', 'Palavras/min']];
+function renderRdUi() {
+  const ui = $('#rdUi'); if (!ui) return;
+  const c = S.cfg;
+  $('#rdBack').parentElement.style.display = RD.rodando ? 'none' : '';
+  const chip = c.modo === 'tempo' ? `<button class="chipV or" id="rdChip">${fmtMS(c.tempoTotalS)} ${I.pen}</button>` : c.modo === 'ppm' ? `<button class="chipV" id="rdChip">${c.ppm} ppm ${I.pen}</button>` : c.modo === 'fixa' ? `<button class="chipV" id="rdChip">${c.pxSeg} px/s ${I.pen}</button>` : '';
+  const regua = (c.modo === 'fixa' || c.modo === 'ppm') ? `<div class="speedRow">${I.walk}<input type="range" id="rdSpd" min="${c.modo === 'ppm' ? 60 : 10}" max="${c.modo === 'ppm' ? 260 : 300}" step="${c.modo === 'ppm' ? 5 : 5}" value="${c.modo === 'ppm' ? c.ppm : c.pxSeg}">${I.run}</div>` : '';
+  if (RD.rodando) {
+    ui.innerHTML = `<div class="runBar"><button class="sq" id="rdPrev">${I.prev}</button>
+      <div class="mid">${c.modo === 'voz' ? `<div class="ear" id="rdEar"><i></i><span>Ouvindo…</span></div>` : `${I.walk}<input type="range" id="rdSpd" style="flex:1" min="${c.modo === 'ppm' ? 60 : c.modo === 'tempo' ? 10 : 10}" max="${c.modo === 'ppm' ? 260 : 300}" value="${c.modo === 'ppm' ? c.ppm : c.pxSeg}" ${c.modo === 'tempo' ? 'disabled' : ''}>${I.run}`}</div>
+      <button class="sq" id="rdPause">${I.pause}</button></div>`;
+  } else {
+    const temSess = !!RD.sess;
+    ui.innerHTML = `${chip}<div class="rdPanel">${regua}
+      <div class="modes">${MODOS.map(([k, t]) => `<button data-m="${k}" class="${c.modo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="ctl"><div class="grp"><button class="cb" id="rdEdit">${I.pen}</button><button class="cb" id="rdTT">${I.tt}</button></div>
+      <div class="grp"><button class="cb big" id="rdPrev">${I.prev}</button><button class="cb big" id="rdPlay">${I.play}</button><button class="cb big" id="rdNext">${I.next}</button></div>
+      <div class="grp">${c.cameraModo ? `<button class="cb rec ${RD.gravando ? 'on' : ''}" id="rdRecBt"><i></i></button>` : `<button class="cb" id="rdMic" style="${c.modo === 'voz' ? 'color:var(--grn)' : ''}">${I.mic}</button>`}<button class="cb" id="rdGear">${I.gear}</button></div></div>
+      ${temSess ? `<button class="btn or" id="rdFim" style="margin-top:10px">${I.check} Concluir e ver transcrição</button>` : ''}
+      </div>`;
+    $$('[data-m]', ui).forEach(b => b.onclick = () => { trocarModo(b.dataset.m); });
+    const on = $('.modes .on', ui); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const pn = $('.rdPanel', ui); if (pn) $('#rd').style.setProperty('--panelH', pn.offsetHeight + 'px');
+    $('#rdEdit').onclick = () => { const id = RD.r.id; sairLeitor(true); abrirEditor(id); };
+    $('#rdTT').onclick = popTexto;
+    $('#rdGear').onclick = configRapidas;
+    $('#rdPlay').onclick = () => tocar();
+    $('#rdNext').onclick = () => pularPar(1);
+    if ($('#rdMic')) $('#rdMic').onclick = () => { if (c.modo !== 'voz') trocarModo('voz'); else toast(Ear.disponivel() ? 'Modo Voz ligado: toque ▶ e fale' : 'Reconhecimento de voz indisponível aqui'); };
+    if ($('#rdRecBt')) $('#rdRecBt').onclick = () => { if (RD.gravando) { pararGravacao(); pausar(); } else tocar(true); };
+    if ($('#rdFim')) $('#rdFim').onclick = concluirSessao;
+    const ch = $('#rdChip'); if (ch) ch.onclick = editarChip;
+  }
+  $('#rdPrev').onclick = () => pularPar(-1);
+  if ($('#rdPause')) $('#rdPause').onclick = pausar;
+  const sp = $('#rdSpd');
+  if (sp) { setRangeFill(sp); sp.oninput = () => { setRangeFill(sp); if (c.modo === 'ppm') c.ppm = +sp.value; else c.pxSeg = +sp.value; save(); const chp = $('#rdChip'); if (chp) chp.firstChild.nodeValue = c.modo === 'ppm' ? c.ppm + ' ppm ' : c.pxSeg + ' px/s '; }; }
+}
+function fmtMS(s) { const m = Math.floor(s / 60); return `${m}m ${s % 60}s`; }
+function editarChip() {
+  const c = S.cfg;
+  if (c.modo === 'tempo') ask('Tempo total (minutos:segundos)', fmtT(c.tempoTotalS), v => { const m = v.match(/^(\d+)(?::(\d{1,2}))?$/); if (!m) return toast('Use o formato 1:30'); c.tempoTotalS = Math.max(5, (+m[1]) * 60 + (+(m[2] || 0))); if (!m[2]) c.tempoTotalS = Math.max(5, +m[1] * 60); save(); renderRdUi(); });
+  else if (c.modo === 'ppm') ask('Palavras por minuto', c.ppm, v => { c.ppm = clamp(+v || 150, 40, 400); save(); renderRdUi(); }, 'number');
+  else ask('Velocidade (pixels por segundo)', c.pxSeg, v => { c.pxSeg = clamp(+v || 60, 5, 600); save(); renderRdUi(); }, 'number');
+}
+function trocarModo(m) {
+  const wi = curWi();
+  S.cfg.modo = m; save();
+  setCursorWi(wi); if (m === 'voz') { RD.pos = alvoScrollWi(wi); }
+  marcarLidos(); lidoAte = -2; $$('#rdText .w.lido').forEach(e => e.classList.remove('lido')); marcarLidos();
+  renderRdUi();
+}
+function popTexto() {
+  const c = S.cfg;
+  const bg = document.createElement('div'); bg.className = 'sheetbg'; bg.style.background = 'transparent'; bg.style.alignItems = 'flex-end';
+  bg.innerHTML = `<div class="pop" style="position:relative;margin-bottom:calc(150px + var(--safeB));width:min(92vw,520px)">
+    <div class="pi">${I.tt}<input type="range" id="ppFs" min="18" max="120" value="${c.fonte}" style="flex:1"></div>
+    <button class="pi" id="ppAl" style="width:100%">${I.alL}<span style="flex:1;text-align:left">Alinhamento do texto</span><span class="muted" id="ppAlV">${{ esq: 'Esquerda', cen: 'Centro', dir: 'Direita', jus: 'Justificado' }[c.alinh]}</span></button>
+    <button class="pi ${c.espelhoH ? 'on' : ''}" id="ppMH" style="width:100%">${I.mirH}<span style="flex:1;text-align:left">Espelhar texto horizontalmente</span></button>
+    <button class="pi ${c.espelhoV ? 'on' : ''}" id="ppMV" style="width:100%">${I.mirV}<span style="flex:1;text-align:left">Espelhar texto verticalmente</span></button></div>`;
+  bg.onclick = e => { if (e.target === bg) bg.remove(); };
+  $('#layer').appendChild(bg);
+  const fs = $('#ppFs'); setRangeFill(fs);
+  fs.oninput = () => { setRangeFill(fs); c.fonte = +fs.value; reaplicarMantendo(); save(); };
+  $('#ppAl').onclick = () => { const o = ['esq', 'cen', 'dir', 'jus']; c.alinh = o[(o.indexOf(c.alinh) + 1) % 4]; $('#ppAlV').textContent = { esq: 'Esquerda', cen: 'Centro', dir: 'Direita', jus: 'Justificado' }[c.alinh]; reaplicarMantendo(); save(); };
+  $('#ppMH').onclick = () => { c.espelhoH = !c.espelhoH; $('#ppMH').classList.toggle('on', c.espelhoH); aplicarVisual(); save(); };
+  $('#ppMV').onclick = () => { c.espelhoV = !c.espelhoV; $('#ppMV').classList.toggle('on', c.espelhoV); aplicarVisual(); save(); };
+}
+function liSw(id, ic, t, s, on) { return `<div class="li" data-sw="${id}"><div class="ic">${ic}</div><div class="tx"><b>${t}</b><span>${s}</span></div><div class="sw ${on ? 'on' : ''}"></div></div>`; }
+function liV(id, ic, t, s, v) { return `<button class="li" data-v="${id}" style="width:100%;text-align:left"><div class="ic">${ic}</div><div class="tx"><b>${t}</b><span>${s}</span></div><div class="vl">${v}</div></button>`; }
+async function configRapidas() {
+  const c = S.cfg;
+  const sh = sheet(`<h3>Configurações rápidas</h3>
+    <div class="row" style="justify-content:center;gap:18px;margin-bottom:14px;flex-wrap:wrap">
+      ${[['fs', 'aA', 'Tamanho da fonte'], ['cue', I.move, 'Cue'], ['mg', I.frame, 'Margem']].map(([k, ic, t]) => `<button data-q="${k}" style="flex:0;display:flex;flex-direction:column;align-items:center;gap:8px;width:96px"><span style="width:84px;height:84px;border-radius:20px;background:#333;display:grid;place-items:center;font-size:24px;font-weight:600">${ic.startsWith('<') ? ic.replace('<svg', '<svg width="30" height="30"') : ic}</span><span class="small" style="text-align:center">${t}</span></button>`).join('')}
+    </div>
+    <div id="qSlider" class="hid" style="padding:0 10px 10px"><div class="small muted" id="qLab"></div><input type="range" id="qRange"></div>
+    <div class="lst">
+      ${liV('cont', I.timer, 'Contagem regressiva', 'Antes de começar a ler e gravar', c.contagem ? c.contagem + ' s' : 'Desligado')}
+      ${liV('alinh', I.alL, 'Alinhamento do texto', 'Posição do texto na tela', { esq: 'Esquerda', cen: 'Centro', dir: 'Direita', jus: 'Justificado' }[c.alinh])}
+      ${liSw('espelhoH', I.mirH, 'Espelhar texto horizontalmente', 'Para teleprompter com vidro', c.espelhoH)}
+      ${liSw('espelhoV', I.mirV, 'Espelhar texto verticalmente', 'Inverte de cima para baixo', c.espelhoV)}
+      ${liSw('mostrarCue', I.cue, 'Mostrar indicador de cue', 'Marca a linha de leitura', c.mostrarCue)}
+      ${liSw('tempoRestante', I.clock, 'Tempo restante', 'Mostra quanto falta', c.tempoRestante)}
+      ${liSw('gravarAudio', I.wave, 'Gravar áudio no modo Voz', 'Para a transcrição e a legenda', c.voz.gravarAudio)}
+      ${liV('mic', I.mic, 'Microfone', 'Usado na gravação', '<span id="qMic">Padrão</span>')}
+      ${liV('spen', I.spen, 'S Pen e controles', 'Botão da S Pen, teclado e controle Bluetooth', '›')}
+      ${liV('full', I.gear, 'Abrir Ajustes', 'Todas as configurações', '›')}
+    </div>`);
+  const qs = $('#qSlider', sh), qr = $('#qRange', sh), ql = $('#qLab', sh);
+  $$('[data-q]', sh).forEach(b => b.onclick = () => {
+    const k = b.dataset.q; qs.classList.remove('hid');
+    if (k === 'fs') { qr.min = 18; qr.max = 120; qr.value = c.fonte; ql.textContent = 'Tamanho da fonte'; qr.oninput = () => { c.fonte = +qr.value; reaplicarMantendo(); setRangeFill(qr); save(); }; }
+    if (k === 'cue') { qr.min = 8; qr.max = 70; qr.value = Math.round(c.cue * 100); ql.textContent = 'Altura da linha de leitura (perto da câmera = mais alto)'; c.mostrarCue = true; aplicarVisual(); qr.oninput = () => { c.cue = qr.value / 100; reaplicarMantendo(); setRangeFill(qr); save(); }; }
+    if (k === 'mg') { qr.min = 0; qr.max = 30; qr.value = c.margem; ql.textContent = 'Margens laterais'; qr.oninput = () => { c.margem = +qr.value; reaplicarMantendo(); setRangeFill(qr); save(); }; }
+    setRangeFill(qr);
+  });
+  $$('[data-sw]', sh).forEach(li => li.onclick = () => {
+    const k = li.dataset.sw;
+    if (k === 'gravarAudio') c.voz.gravarAudio = !c.voz.gravarAudio; else c[k] = !c[k];
+    li.querySelector('.sw').classList.toggle('on', k === 'gravarAudio' ? c.voz.gravarAudio : c[k]);
+    aplicarVisual(); save();
+  });
+  $$('[data-v]', sh).forEach(li => li.onclick = async () => {
+    const k = li.dataset.v;
+    if (k === 'cont') { const o = [0, 3, 5, 10]; c.contagem = o[(o.indexOf(c.contagem) + 1) % 4]; li.querySelector('.vl').textContent = c.contagem ? c.contagem + ' s' : 'Desligado'; save(); }
+    if (k === 'alinh') { const o = ['esq', 'cen', 'dir', 'jus']; c.alinh = o[(o.indexOf(c.alinh) + 1) % 4]; li.querySelector('.vl').textContent = { esq: 'Esquerda', cen: 'Centro', dir: 'Direita', jus: 'Justificado' }[c.alinh]; reaplicarMantendo(); save(); }
+    if (k === 'mic') escolherMic();
+    if (k === 'spen') { sh.parentElement.remove(); telaSpen(); }
+    if (k === 'full') { sh.parentElement.remove(); sairLeitor(); R.tab = 'ajustes'; render(); }
+  });
+  nomeMic().then(n => { const e = $('#qMic', sh); if (e) e.textContent = n; });
+}
+async function nomeMic() {
+  if (!S.cfg.voz.mic || S.cfg.voz.mic === 'default') return 'Padrão';
+  try { const d = (await navigator.mediaDevices.enumerateDevices()).find(x => x.deviceId === S.cfg.voz.mic); return d ? (d.label || 'Microfone') : 'Padrão'; } catch (e) { return 'Padrão'; }
+}
+async function escolherMic() {
+  let ds = [];
+  try { ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) {}
+  if (ds.length && !ds[0].label) { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) {} }
+  menu([{ t: 'Padrão do celular', f: () => { S.cfg.voz.mic = 'default'; save(); } }].concat(ds.filter(d => d.deviceId !== 'default').map((d, i) => ({ t: d.label || ('Microfone ' + (i + 1)), f: () => { S.cfg.voz.mic = d.deviceId; save(); toast('Microfone escolhido. Fone Bluetooth pode baixar a qualidade do áudio.'); } }))));
+}
+
+/* ---------- tocar / pausar ---------- */
+let contando = false;
+async function tocar(comGravacao) {
+  if (RD.rodando || contando) return;
+  const c = S.cfg;
+  if (c.modo === 'voz' && !Ear.disponivel()) { toast('Reconhecimento de voz indisponível aqui. Use Palavras por minuto.'); return; }
+  if (c.modo !== 'voz' && RD.r && RD.words.length && curWi() >= RD.words.length - 1) setCursorWi(0);
+  ativarMidia();
+  if (comGravacao && !(await espacoOk())) return;
+  if (c.contagem) {
+    contando = true;
+    const d = document.createElement('div'); d.className = 'count'; $('#rd').appendChild(d);
+    for (let n = c.contagem; n > 0; n--) { d.textContent = n; vib(30); await new Promise(r => setTimeout(r, 1000)); if (!RD.on) { d.remove(); contando = false; return; } }
+    d.remove(); contando = false;
+  }
+  RD.rodando = true; RD.last = performance.now(); RD.perdidoT = performance.now();
+  telaAcesa(true);
+  if (!RD.sess && (comGravacao || (c.modo === 'voz' && c.voz.gravarAudio))) iniciarSessao();
+  if (RD.sess) retomarSessao();
+  if (comGravacao && !RD.gravando) await iniciarGravacao(true);
+  else if (RD.sess && !RD.gravando && c.modo === 'voz' && c.voz.gravarAudio && !RD.sess.gravId) await iniciarGravacao(false);
+  else if (RD.gravando && RD.mr && RD.mr.state === 'paused') { try { RD.mr.resume(); } catch (e) {} }
+  if (c.modo === 'voz') Ear.start(onFala, onEarState);
+  renderRdUi();
+}
+function pausar() {
+  if (!RD.rodando) return;
+  RD.rodando = false;
+  if (S.cfg.modo === 'voz') Ear.stop();
+  if (RD.sess) pausarSessao();
+  if (RD.gravando && RD.mr && RD.mr.state === 'recording') { try { RD.mr.pause(); } catch (e) {} }
+  telaAcesa(false);
+  RD.r.pos = curWi(); save();
+  renderRdUi();
+}
+function pularPar(dir) {
+  const wi = curWi(); const p = RD.words[wi] ? RD.words[wi].p : 0;
+  let alvo;
+  if (dir < 0) { const ini = RD.paras[p] ? RD.paras[p].wi : 0; alvo = (wi - ini > 2 || p === 0) ? ini : RD.paras[p - 1].wi; }
+  else alvo = RD.paras[p + 1] ? RD.paras[p + 1].wi : RD.words.length - 1;
+  setCursorWi(alvo, true); RD.tReach.length = Math.min(RD.tReach.length, RD.cur);
+  if (S.cfg.modo === 'voz') { lidoAte = -2; $$('#rdText .w.lido').forEach(e => e.classList.remove('lido')); marcarLidos(); RD.ctx = []; }
+  flash(dir < 0 ? '⏮ Parágrafo anterior' : '⏭ Próximo parágrafo');
+}
+function flash(t) { const r = $('#rd'); if (!r) return toast(t); const d = document.createElement('div'); d.className = 'spenFlash'; d.textContent = t; r.appendChild(d); setTimeout(() => d.remove(), 900); }
+
+/* ---------- loop de rolagem ---------- */
+function loop(now) {
+  if (!RD.on) return;
+  const dt = Math.min(0.1, (now - (RD.last || now)) / 1000); RD.last = now;
+  const sc = $('#rdScroll'); const c = S.cfg;
+  if (RD.tops && !RD.userScroll) {
+    const maxS = sc.scrollHeight - sc.clientHeight;
+    if (c.modo === 'voz') {
+      // avanço suave previsto: enquanto fala, anda no ritmo dele até +3 palavras do confirmado
+      if (RD.rodando && now - RD.falaT < 1200 && RD.vcur < RD.cur + 3 && RD.ritmoWps) RD.vcur = Math.min(RD.cur + 3, RD.vcur + RD.ritmoWps * dt * 0.8);
+      if (RD.vcur < RD.cur) RD.vcur = RD.cur;
+      const alvo = alvoScroll();
+      RD.pos += (alvo - RD.pos) * Math.min(1, dt * 5);
+      if (RD.rodando && now - RD.falaT < 1500 && now - RD.perdidoT > 8000) { RD.perdidoT = now; toast('Perdi você — toque no texto onde está', 3000); }
+    } else if (RD.rodando) {
+      if (c.modo === 'fixa') RD.pos += c.pxSeg * dt;
+      else if (c.modo === 'tempo') { const total = RD.tops[RD.tops.length - 1] - RD.tops[0] + RD.lineH; RD.pos += total / Math.max(5, c.tempoTotalS) * dt; }
+      else if (c.modo === 'ppm') {
+        RD.wpos += c.ppm / 60 * dt;
+        const k = Math.floor(RD.wpos), fr = RD.wpos - k;
+        if (k >= RD.NW.length) { RD.pos = maxS; }
+        else { const a = RD.tops[RD.NW[k].wi], b = k + 1 < RD.NW.length ? RD.tops[RD.NW[k + 1].wi] : a; const alvo = a + (b - a) * fr - cueY(); RD.pos += (alvo - RD.pos) * Math.min(1, dt * 4); }
+      }
+      if (RD.pos >= maxS - 1) { RD.pos = maxS; fimDoTexto(); }
+    }
+    RD.pos = clamp(RD.pos, 0, Math.max(0, maxS));
+    if (Math.abs(sc.scrollTop - RD.pos) > 0.5) sc.scrollTop = RD.pos;
+  } else if (RD.userScroll) RD.pos = sc.scrollTop;
+  // tempo restante
+  if (c.tempoRestante && (now - (RD.remT || 0) > 500)) { RD.remT = now; $('#rdRemain').textContent = 'Faltam ' + fmtT(tempoRestante()); }
+  if (RD.gravando && now - (RD.recT || 0) > 500) { RD.recT = now; const s = $('#rdRec span'); if (s) s.textContent = fmtT(sessTempo()); }
+  RD.raf = requestAnimationFrame(loop);
+}
+function tempoRestante() {
+  const c = S.cfg, total = RD.NW.length;
+  if (c.modo === 'voz') { const wps = RD.ritmoWps || 2.5; return (total - RD.cur) / wps; }
+  if (c.modo === 'ppm') return (total - RD.wpos) / (c.ppm / 60);
+  const sc = $('#rdScroll'); const maxS = sc.scrollHeight - sc.clientHeight;
+  if (c.modo === 'fixa') return (maxS - RD.pos) / c.pxSeg;
+  const tot = RD.tops[RD.tops.length - 1] - RD.tops[0] + RD.lineH; return (maxS - RD.pos) / (tot / c.tempoTotalS);
+}
+function fimDoTexto() { if (!RD.rodando) return; pausar(); toast(RD.sess ? 'Fim do roteiro. Toque em Concluir.' : 'Fim do roteiro'); }
+
+/* =========================================================
+   ALINHAMENTO FALA ↔ TEXTO
+   ========================================================= */
+const ALN = { res: {}, ctx: [] };
+function onEarState(st) {
+  const e = $('#rdEar');
+  if (st === 'fala') { RD.falaT = performance.now(); RD.falouAlgo = true; if (e) { e.className = 'ear on fala'; e.lastElementChild.textContent = 'Ouvindo…'; } return; }
+  if (st === 'on' && e) { e.className = 'ear on'; e.lastElementChild.textContent = 'Ouvindo…'; }
+  if (st === 'negado') { toast('Permita o microfone para o modo Voz'); pausar(); }
+  if (st === 'rede') { if (e) { e.className = 'ear'; e.lastElementChild.textContent = 'Sem internet para a voz'; } toast('O reconhecimento do Chrome precisa de internet. Use Palavras por minuto ou o app instalado.', 4000); }
+  if (st === 'mic') { toast('O microfone está ocupado (talvez pela gravação). Veja Ajustes › Testar microfone.', 4500); }
+  if (st === 'sem') toast('Reconhecimento de voz indisponível aqui');
+}
+function onFala(id, texto, final) {
+  if (!RD.on || !RD.rodando || S.cfg.modo !== 'voz') return;
+  const now = sessTempo();
+  let r = ALN.res[id]; if (!r) { r = ALN.res[id] = { t0: Math.max(ALN.fimUlt || 0, now - 0.6), skip: 0, erroK: -1 }; }
+  r.txt = texto;
+  // quando cada palavra apareceu pela 1ª vez (tempo real de cada palavra, melhor que dividir igual)
+  const nRaw = texto.trim() ? texto.trim().split(/\s+/).length : 0;
+  r.hist = r.hist || []; while (r.hist.length < nRaw) r.hist.push(Math.max(r.t0, now - 0.35));
+  const toks = norm(texto);
+  // comando "erro"
+  const pe = norm(S.cfg.voz.palavraErro || 'erro')[0] || 'erro';
+  const ult = toks.length - 1;
+  if (ult >= r.skip && toks[ult] === pe && r.erroK !== ult) {
+    let noTexto = false; for (let k = Math.max(0, RD.cur - 2); k < Math.min(RD.NW.length, RD.cur + 3); k++) if (RD.NW[k].n === pe) noTexto = true;
+    if (!noTexto) { r.erroK = ult; r.erroRaw = nRaw - 1; r.erroT = now; r.skip = toks.length; fazerErro(now, id); }
+  }
+  const uso = toks.slice(r.skip);
+  if (uso.length) alinhar(ALN.ctx.concat(uso));
+  if (final) {
+    r.t1 = now;
+    registrarFinal(id, r);
+    ALN.ctx = uso.slice(-4);
+    delete ALN.res[id];
+  }
+}
+function alinhar(T) {
+  if (!T.length || !RD.NW.length) return;
+  // tenta ancorar na última palavra falada; se ela não está no roteiro (palavra acrescentada), tenta nas anteriores
+  for (let d = 0; d <= 2 && d < T.length; d++) if (alinhar1(T.slice(0, T.length - d), d)) return;
+}
+function alinhar1(T, d) {
+  const tail = T.slice(-6), L = tail.length, N = RD.NW, c = RD.cur;
+  const lo = Math.max(0, c - 12), hi = Math.min(N.length - 1, c + 45);
+  const mult = { baixa: 1.25, media: 1, alta: 0.8 }[S.cfg.voz.sensib] || 1;
+  let best = null;
+  for (let e = lo; e <= hi; e++) {
+    if (sim(tail[L - 1], N[e].n) < SIM_OK) continue;
+    let i = e, j = L - 1, sc = 0, mis = 0;
+    while (j >= 0 && i >= 0 && mis <= 2) {
+      if (sim(tail[j], N[i].n) >= SIM_OK) { sc += wt(N[i].n); i--; j--; }
+      else if (j > 0 && sim(tail[j - 1], N[i].n) >= SIM_OK) { j--; mis++; }
+      else if (i > 0 && sim(tail[j], N[i - 1].n) >= SIM_OK) { i--; mis++; }
+      else { i--; j--; mis++; }
+    }
+    sc -= mis * 0.3 + Math.abs(e - c) * 0.01;
+    const salto = e - c + 1;
+    let need = 1.3;
+    if (e < c - 1) need = 3.2; else if (salto > 15) need = 2.6;
+    if (wt(N[e].n) < 1 && salto > 2) need += 0.6; // âncora fraca (palavra curta comum)
+    need = need * mult + d * 0.5;
+    if (sc >= need && (!best || sc > best.sc + 0.05 || (Math.abs(sc - best.sc) <= 0.05 && Math.abs(e - c) < Math.abs(best.e - c)))) best = { e, sc };
+  }
+  if (!best) return false;
+  const novo = best.e + 1;
+  if (novo === c) return true;
+  const now = sessTempo(), pnow = performance.now();
+  if (novo > c) {
+    for (let k = c; k < novo; k++) if (RD.tReach[k] === undefined) RD.tReach[k] = now;
+    // ritmo (palavras/s) nos últimos 60 s
+    RD.ritmo.push([pnow, novo - c]); while (RD.ritmo.length && pnow - RD.ritmo[0][0] > 60000) RD.ritmo.shift();
+    const span = (pnow - (RD.ritmo[0] ? RD.ritmo[0][0] : pnow)) / 1000;
+    if (span > 5) RD.ritmoWps = RD.ritmo.reduce((a, x) => a + x[1], 0) / span;
+  } else { RD.tReach.length = novo; RD.vcur = novo; }
+  RD.cur = novo; RD.maxCur = Math.max(RD.maxCur, novo); RD.perdidoT = pnow;
+  marcarLidos();
+  if (RD.cur >= RD.NW.length) setTimeout(fimDoTexto, 900);
+  return true;
+}
+/* volta para o início da frase e marca o corte */
+function fazerErro(now, resId) {
+  if (!RD.NW.length) return;
+  const wiAtual = RD.cur > 0 ? RD.NW[Math.min(RD.cur, RD.NW.length) - 1].wi : 0;
+  let wi = wiAtual;
+  // se acabou de terminar uma frase, recomeça essa mesma frase
+  while (wi > 0 && !RD.words[wi - 1].fimFrase && RD.words[wi - 1].p === RD.words[wi].p) wi--;
+  let k = RD.words[wi].nw0; if (!RD.words[wi].nwN) { for (let i = wi; i < RD.words.length; i++) if (RD.words[i].nwN) { k = RD.words[i].nw0; break; } }
+  const ini = RD.tReach[k] !== undefined ? RD.tReach[k] : (RD.sess && RD.sess.cortes.length ? RD.sess.cortes[RD.sess.cortes.length - 1].fim : Math.max(0, now - 4));
+  if (RD.sess) {
+    const ultFim = RD.sess.cortes.length ? RD.sess.cortes[RD.sess.cortes.length - 1].fim : 0;
+    RD.sess.cortes.push({ ini: Math.max(ultFim, ini - 0.4), fim: now + 0.08, motivo: 'erro' });
+  }
+  RD.cur = k; RD.vcur = k; RD.tReach.length = k; ALN.ctx = [];
+  lidoAte = -2; $$('#rdText .w.lido').forEach(e => e.classList.remove('lido')); marcarLidos();
+  vib([40, 60, 40]); flash('Erro marcado — recomece a frase');
+}
+
+/* =========================================================
+   SESSÃO (transcrição) E GRAVAÇÃO
+   ========================================================= */
+let SESS_ACC = 0, SESS_T0 = 0;
+function sessTempo() { return (SESS_ACC + (RD.sess && RD.sess.rodando ? performance.now() - SESS_T0 : 0)) / 1000; }
+function iniciarSessao() {
+  RD.sess = { id: uid(), roteiroId: RD.r.id, titulo: RD.r.titulo, criado: hoje(), palavras: [], cortes: [], gravId: null, rodando: false };
+  SESS_ACC = 0; ALN.res = {}; ALN.ctx = []; ALN.fimUlt = 0; RD.tReach = []; RD.maxCur = RD.cur; RD.sessIni = RD.cur;
+}
+function retomarSessao() { if (!RD.sess.rodando) { RD.sess.rodando = true; SESS_T0 = performance.now(); } }
+function pausarSessao() {
+  if (RD.sess.rodando) { SESS_ACC += performance.now() - SESS_T0; RD.sess.rodando = false; }
+  // fecha resultados pendentes como finais
+  for (const id of Object.keys(ALN.res)) { const r = ALN.res[id]; r.t1 = sessTempo(); registrarFinal(id, r); delete ALN.res[id]; }
+}
+function registrarFinal(id, r) {
+  if (!RD.sess || !r.txt) return;
+  const raw = r.txt.trim().split(/\s+/).filter(Boolean); if (!raw.length) return;
+  const t0 = Math.max(r.t0, ALN.fimUlt || 0), t1 = Math.max(r.t1 || sessTempo(), t0 + 0.15 * raw.length);
+  ALN.fimUlt = t1;
+  const h = r.hist || [];
+  const ti = i => { let t = h[i] !== undefined ? h[i] : t0 + (t1 - t0) * i / raw.length; if (r.erroRaw !== undefined && i > r.erroRaw) t = Math.max(t, r.erroT + 0.1); return clamp(t, t0, t1); };
+  const pe = norm(S.cfg.voz.palavraErro || 'erro')[0];
+  raw.forEach((w, i) => {
+    const ini = ti(i), fim = Math.max(ini + 0.05, i + 1 < raw.length ? ti(i + 1) : t1);
+    const ehErro = r.erroK >= 0 && norm(w).length === 1 && norm(w)[0] === pe;
+    RD.sess.palavras.push({ t: w, ini: +ini.toFixed(2), fim: +fim.toFixed(2), cmd: ehErro || undefined });
+  });
+}
+function escolherMime(video) {
+  const L = video ? ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+  for (const m of L) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+async function espacoOk() {
+  try { const e = await navigator.storage.estimate(); const livre = (e.quota - e.usage) / 1e6; if (livre < 400) { toast(`Pouco espaço livre para gravar (${Math.round(livre)} MB). Apague gravações antigas.`, 4000); return livre > 60; } } catch (e) {}
+  return true;
+}
+async function iniciarGravacao(video) {
+  try {
+    let stream;
+    if (video) { if (!RD.camStream) await abrirCamera(); stream = RD.camStream; }
+    else {
+      const aud = S.cfg.voz.mic && S.cfg.voz.mic !== 'default' ? { deviceId: { exact: S.cfg.voz.mic } } : true;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: aud });
+      RD.audStream = stream;
+    }
+    const mime = escolherMime(video);
+    const mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: video ? 8e6 : undefined, audioBitsPerSecond: 128000 } : {});
+    const gid = uid(); let seq = 0;
+    const g = { id: gid, roteiroId: RD.r.id, titulo: RD.r.titulo, video: !!video, mime: mr.mimeType || mime || (video ? 'video/webm' : 'audio/webm'), criado: hoje(), dur: 0, bytes: 0, sessId: RD.sess ? RD.sess.id : null, editado: hoje(), pendente: true };
+    S.gravs.unshift(g); save(true);
+    mr.ondataavailable = e => { if (e.data && e.data.size) { g.bytes += e.data.size; DB.put('chunks', gid + ':' + String(seq++).padStart(6, '0'), e.data); } };
+    mr.onstop = async () => { g.dur = sessTempo() - (RD.gravIni || 0); await juntarGravacao(g); if (RD.audStream) { RD.audStream.getTracks().forEach(t => t.stop()); RD.audStream = null; } };
+    mr.start(1000);
+    RD.mr = mr; RD.gravando = true; RD.gravVideo = !!video; RD.gravIni = sessTempo();
+    if (RD.sess) { RD.sess.gravId = gid; RD.sess.off = RD.gravIni; }
+    $('#rdRec').classList.remove('hid');
+  } catch (e) {
+    toast('Não consegui gravar: ' + e.message, 4000);
+  }
+}
+function pararGravacao() {
+  if (!RD.gravando || !RD.mr) return Promise.resolve();
+  return new Promise(ok => { const mr = RD.mr; const prev = mr.onstop; mr.onstop = async () => { await prev(); ok(); }; try { mr.stop(); } catch (e) { ok(); } RD.gravando = false; const rr = $('#rdRec'); if (rr) rr.classList.add('hid'); });
+}
+async function juntarGravacao(g) {
+  const partes = await DB.range('chunks', g.id + ':', g.id + ':~');
+  const blob = new Blob(partes, { type: g.mime.split(';')[0] });
+  await DB.put('blobs', g.id, blob);
+  await DB.delRange('chunks', g.id + ':', g.id + ':~');
+  g.bytes = blob.size; g.pendente = false; g.editado = hoje(); save(true);
+}
+/* gravações que ficaram pela metade (app fechou) */
+async function recuperarPendentes() {
+  for (const g of S.gravs.filter(x => x.pendente)) { try { await juntarGravacao(g); } catch (e) {} }
+}
+async function concluirSessao() {
+  if (RD.rodando) pausar();
+  const sess = RD.sess; if (!sess) return;
+  await pararGravacao();
+  sess.fimCur = RD.maxCur; sess.iniCur = RD.sessIni || 0; sess.dur = sessTempo();
+  delete sess.rodando;
+  await DB.put('kv', 'sess:' + sess.id, sess);
+  const g = S.gravs.find(x => x.id === sess.gravId); if (g) { g.sessId = sess.id; save(true); }
+  RD.sess = null;
+  renderRdUi();
+  abrirResultado(sess.id);
+}
+
+/* ---------- sair do leitor ---------- */
+async function sairLeitor(semRender) {
+  if (RD.sess && (RD.sess.palavras.length || RD.gravando || RD.sess.gravId)) { await concluirSessao(); fecharLeitor(semRender); return; }
+  if (RD.gravando) await pararGravacao();
+  fecharLeitor(semRender);
+}
+function fecharLeitor(semRender) {
+  Ear.stop(); telaAcesa(false); pararMidia();
+  if (RD.r) { RD.r.pos = curWi(); save(); }
+  if (RD.camStream) { RD.camStream.getTracks().forEach(t => t.stop()); RD.camStream = null; }
+  cancelAnimationFrame(RD.raf); window.removeEventListener('resize', onRdResize);
+  RD.on = false; RD.rodando = false; RD.sess = null; lidoAte = -1;
+  const ov = $('#rd'); if (ov) ov.remove();
+  if (estaCheia()) telaCheia(false);
+  if (!semRender) render();
+}
+
+/* =========================================================
+   RESULTADO: transcrição limpa, comparação, cortes, .srt
+   ========================================================= */
+function palavrasLimpas(sess) {
+  const C = sess.cortes;
+  return sess.palavras.filter(p => !p.cmd && !C.some(c => { const m = (p.ini + p.fim) / 2; return m >= c.ini && m <= c.fim; }));
+}
+function tv(sess, t) { return Math.max(0, t - (sess.off || 0)); }
+function tempoSemCortes(t, C) { let d = 0; for (const c of C) { if (c.fim <= t) d += c.fim - c.ini; else if (c.ini < t) d += t - c.ini; } return t - d; }
+function gerarSrt(sess) {
+  const ws = palavrasLimpas(sess), C = sess.cortes, out = [];
+  let grp = [];
+  const push = () => { if (!grp.length) return; out.push({ a: tv(sess, tempoSemCortes(grp[0].ini, C)), b: tv(sess, tempoSemCortes(grp[grp.length - 1].fim, C)), t: grp.map(w => w.t).join(' ') }); grp = []; };
+  ws.forEach((w, i) => {
+    if (grp.length && (grp.length >= 7 || w.ini - grp[grp.length - 1].fim > 0.8 || w.fim - grp[0].ini > 3.2)) push();
+    grp.push(w);
+    if (/[.!?]$/.test(w.t)) push();
+  });
+  push();
+  return out.map((c, i) => `${i + 1}\n${fmtSrt(c.a)} --> ${fmtSrt(Math.max(c.b, c.a + 0.5))}\n${c.t}\n`).join('\n');
+}
+function textoLimpo(sess) {
+  const ws = palavrasLimpas(sess); let s = '', prev = null;
+  for (const w of ws) { if (prev && w.ini - prev.fim > 1.5 && !/[.!?]$/.test(prev.t)) s += '\n'; s += (s && !s.endsWith('\n') ? ' ' : '') + w.t; prev = w; }
+  return s;
+}
+/** comparação palavra a palavra com o roteiro (LCS) */
+function comparar(sess, r) {
+  const cont = document.createElement('div'); const { words, NW } = construirTexto(r.html, cont);
+  const ini = Math.max(0, Math.min(sess.iniCur || 0, NW.length)), fim = Math.min(NW.length, Math.max(sess.fimCur || 0, ini));
+  const A = NW.slice(ini, fim);
+  const ws = palavrasLimpas(sess); const B = [];
+  ws.forEach((w, wi) => norm(w.t).forEach(n => B.push({ n, wi })));
+  const n = A.length, m = B.length;
+  if (n * m > 9e6) return { erro: 'Texto grande demais para comparar' };
+  const W = m + 1, dp = new Uint16Array((n + 1) * W);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i * W + j] = (A[i].n === B[j].n || sim(A[i].n, B[j].n) >= 0.8) ? dp[(i + 1) * W + j + 1] + 1 : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1]);
+  const ops = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if ((A[i].n === B[j].n || sim(A[i].n, B[j].n) >= 0.8) && dp[i * W + j] === dp[(i + 1) * W + j + 1] + 1) { ops.push({ o: 'eq', a: A[i], b: B[j] }); i++; j++; }
+    else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) { ops.push({ o: 'del', a: A[i] }); i++; }
+    else { ops.push({ o: 'ins', b: B[j] }); j++; }
+  }
+  while (i < n) ops.push({ o: 'del', a: A[i++] });
+  while (j < m) ops.push({ o: 'ins', b: B[j++] });
+  return { ops, words, ws, ini, fim, NW };
+}
+function htmlComparacao(cmp) {
+  if (cmp.erro) return `<div class="muted">${cmp.erro}</div>`;
+  const { ops, words, ws } = cmp; let h = '', lastA = -1, lastB = -1, k = 0, nA = 0, nI = 0, nT = 0;
+  const wA = a => { if (a.wi === lastA) return ''; lastA = a.wi; return words[a.wi].t; };
+  const wB = b => { if (b.wi === lastB) return ''; lastB = b.wi; return ws[b.wi].t; };
+  let prevP = null;
+  while (k < ops.length) {
+    const op = ops[k];
+    if (op.o === 'eq') { const p = words[op.a.wi].p; if (prevP !== null && p !== prevP) h += '\n\n'; prevP = p; const t = wA(op.a); wB(op.b); if (t) h += esc(t) + ' '; k++; continue; }
+    const dels = [], ins = [];
+    while (k < ops.length && ops[k].o !== 'eq') { if (ops[k].o === 'del') dels.push(ops[k].a); else ins.push(ops[k].b); k++; }
+    const dT = dels.map(wA).filter(Boolean).join(' '), iT = ins.map(wB).filter(Boolean).join(' ');
+    if (dT && iT) { h += `<span class="del">${esc(dT)}</span> <span class="trc">${esc(iT)}</span> `; nT++; }
+    else if (dT) { h += `<span class="del">${esc(dT)}</span> `; nA++; }
+    else if (iT) { h += `<span class="ins">${esc(iT)}</span> `; nI++; }
+  }
+  return `<div class="legend"><span class="ins">acrescentou (${nI})</span><span class="del">pulou (${nA})</span><span class="trc">trocou (${nT})</span></div><div class="txt">${h}</div>`;
+}
+/** nova versão do roteiro com o que foi falado (a original fica guardada) */
+function roteiroFalado(sess, r) {
+  const cmp = comparar(sess, r); if (cmp.erro) return null;
+  const { ops, words, ws } = cmp;
+  const paras = []; let cur = null, lastA = -1, lastB = -1, curP = -1;
+  const novoP = p => { cur = []; paras.push(cur); curP = p; };
+  const emitA = wi => {
+    for (let x = lastA + 1; x < wi; x++) if (words[x].cena) { if (words[x].p !== curP) novoP(words[x].p); cur.push(words[x].t); }
+    if (wi === lastA) return; lastA = wi; if (words[wi].p !== curP) novoP(words[wi].p); cur.push(words[wi].t);
+  };
+  // trecho antes do lido
+  for (let x = 0; x < words.length && (cmp.NW[cmp.ini] ? x < cmp.NW[cmp.ini].wi : false); x++) emitA(x);
+  for (const op of ops) {
+    if (op.o === 'eq') { emitA(op.a.wi); lastB = op.b.wi; }
+    else if (op.o === 'del') { if (op.a.wi !== lastA) { for (let x = lastA + 1; x < op.a.wi; x++) if (words[x].cena) emitA(x); lastA = op.a.wi; if (words[op.a.wi].p !== curP) novoP(words[op.a.wi].p); } }
+    else { if (op.b.wi === lastB) continue; lastB = op.b.wi; if (!cur) novoP(0); cur.push(ws[op.b.wi].t); }
+  }
+  for (let x = lastA + 1; x < words.length; x++) emitA(x);
+  return paras.map(p => `<p>${esc(p.join(' '))}</p>`).join('');
+}
+async function abrirResultado(sessId) {
+  const sess = await DB.get('kv', 'sess:' + sessId); if (!sess) return toast('Transcrição não encontrada');
+  const r = S.roteiros.find(x => x.id === sess.roteiroId);
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'res';
+  let aba = 'tr';
+  ov.innerHTML = `<div class="top"><button class="ib" id="rsBack" style="color:var(--or)">${I.back}</button><h1>Resultado da leitura</h1><span style="width:42px"></span></div><div class="main" id="rsMain"></div>`;
+  document.body.appendChild(ov);
+  const g = S.gravs.find(x => x.id === sess.gravId);
+  const desenhar = () => {
+    const limpas = palavrasLimpas(sess);
+    const corteTot = sess.cortes.reduce((a, c) => a + c.fim - c.ini, 0);
+    let corpo = '';
+    if (aba === 'tr') {
+      const temCmd = sess.palavras.length !== limpas.length;
+      corpo = limpas.length ? `<div class="txt">${esc(textoLimpo(sess))}</div>${temCmd ? `<details style="margin-top:12px"><summary class="muted small">Ver com os trechos descartados</summary><div class="txt" style="margin-top:8px">${sess.palavras.map(p => { const d = p.cmd || !limpas.includes(p); return d ? `<span class="dsc">${esc(p.t)}</span>` : esc(p.t); }).join(' ')}</div></details>` : ''}`
+        : `<div class="empty">Nenhuma fala foi transcrita nesta leitura.<br><span class="small">O modo Voz precisa estar ligado e o microfone liberado.</span></div>`;
+    } else if (aba === 'cmp') {
+      corpo = r ? htmlComparacao(comparar(sess, r)) + `<button class="btn or" id="rsUpd" style="margin-top:14px">Atualizar roteiro com o que eu falei</button><div class="small muted" style="margin-top:6px">Cria uma versão nova. A original continua guardada.</div>` : '<div class="muted">O roteiro desta leitura foi apagado.</div>';
+    } else {
+      corpo = sess.cortes.length ? `<div class="lst">${sess.cortes.map((c, i) => `<div class="li"><div class="ic" style="font-weight:700">${i + 1}</div><div class="tx"><b>cortar ${fmtT(tv(sess, c.ini))} → ${fmtT(tv(sess, c.fim))}</b><span>${(c.fim - c.ini).toFixed(1)} s · ${c.motivo === 'erro' ? 'erro' : c.motivo}</span></div><button class="ib" data-dc="${i}">${I.trash}</button></div>`).join('')}</div><div class="small muted">Tempos no vídeo original. A legenda (.srt) já sai com esses trechos descontados (−${corteTot.toFixed(1)} s).</div>`
+        : `<div class="empty">Nenhum erro marcado nesta leitura.</div>`;
+    }
+    $('#rsMain').innerHTML = `<div class="small muted" style="margin-bottom:10px">${esc(sess.titulo)} · ${dataBR(sess.criado)} · ${fmtT(sess.dur || 0)}${g ? ' · ' + (g.video ? 'vídeo' : 'áudio') + ' gravado' : ''}</div>
+      <div class="tabs"><button data-a="tr" class="${aba === 'tr' ? 'on' : ''}">Transcrição</button><button data-a="cmp" class="${aba === 'cmp' ? 'on' : ''}">Comparação</button><button data-a="ct" class="${aba === 'ct' ? 'on' : ''}">Cortes (${sess.cortes.length})</button></div>
+      ${corpo}
+      <div class="sec">Exportar</div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-ex="txt">${I.share} Transcrição .txt</button><button class="btn sm" data-ex="srt">${I.share} Legenda .srt</button><button class="btn sm" data-ex="cortes">${I.share} Cortes .txt</button>${g ? `<button class="btn sm" data-ex="mid">${I.share} ${g.video ? 'Vídeo' : 'Áudio'}</button>` : ''}</div>`;
+    $$('[data-a]', ov).forEach(b => b.onclick = () => { aba = b.dataset.a; desenhar(); });
+    $$('[data-dc]', ov).forEach(b => b.onclick = async () => { sess.cortes.splice(+b.dataset.dc, 1); await DB.put('kv', 'sess:' + sess.id, sess); desenhar(); });
+    const up = $('#rsUpd'); if (up) up.onclick = () => {
+      const h = roteiroFalado(sess, r); if (!h) return toast('Não foi possível montar a versão nova');
+      const d = new Date(); const nr = { id: uid(), pastaId: r.pastaId, titulo: `${r.titulo} — falado ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`, html: h, criado: hoje(), editado: hoje(), pos: 0 };
+      S.roteiros.push(nr); save(true); toast('Versão nova criada: ' + nr.titulo, 3500);
+    };
+    const base = nomeArq(sess.titulo) + '-' + new Date(sess.criado).toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    $$('[data-ex]', ov).forEach(b => b.onclick = async () => {
+      const k = b.dataset.ex;
+      if (k === 'txt') salvarArquivo(base + '-transcricao.txt', 'text/plain', new Blob([textoLimpo(sess)], { type: 'text/plain' }), true);
+      if (k === 'srt') salvarArquivo(base + '.srt', 'application/x-subrip', new Blob([gerarSrt(sess)], { type: 'text/plain' }), true);
+      if (k === 'cortes') salvarArquivo(base + '-cortes.txt', 'text/plain', new Blob([`Cortes — ${sess.titulo} (${dataBR(sess.criado)})\n\n` + (sess.cortes.map((c, i) => `${i + 1}. cortar ${fmtT(tv(sess, c.ini))} → ${fmtT(tv(sess, c.fim))}  (${(c.fim - c.ini).toFixed(1)} s)`).join('\n') || 'Nenhum corte.')], { type: 'text/plain' }), true);
+      if (k === 'mid' && g) exportarGrav(g, true);
+    });
+  };
+  desenhar();
+  $('#rsBack').onclick = () => { ov.remove(); if (!RD.on) render(); };
+}
+
+/* =========================================================
+   GRAVAÇÕES
+   ========================================================= */
+function vGravs() {
+  const ls = S.gravs;
+  return `<div class="top"><button class="ib" id="gImp" style="color:var(--or)">${I.plus}</button><h1>Gravações</h1><span style="width:42px"></span></div>
+  <div class="main">
+    <div class="plan"><div class="row"><b style="flex:0;white-space:nowrap">Espaço no aparelho</b><span></span></div><div class="bar"><i id="gBar" style="width:0"></i></div><div class="small muted" id="gEsp">calculando…</div></div>
+    ${ls.length ? ls.map(g => `<div class="rec" data-g="${g.id}"><div class="th">${g.video ? I.cam : I.wave}</div><div class="info"><b>${esc(g.titulo)}</b><div class="small muted">${dataBR(g.criado)} · ${fmtT(g.dur || 0)} · ${(g.bytes / 1e6).toFixed(1)} MB${g.pendente ? ' · recuperando…' : ''}</div><div class="small" style="color:var(--or)">${g.importado ? 'importado' : g.video ? 'vídeo' : 'áudio da leitura'}${g.sessId ? ' · com transcrição' : ''}</div></div><button class="ib" data-gm="${g.id}">${I.dots}</button></div>`).join('')
+      : `<div class="empty">${I.cam}<p><b style="color:#fff">Você ainda não gravou nada.</b></p><p class="small">No leitor, toque em “Alternar modo” para abrir a câmera e gravar, ou leia no modo Voz para gravar o áudio.</p></div><div class="row"><button class="btn or" id="gScripts">Roteiros</button><button class="btn" id="gImp2">Importar</button></div>`}
+  </div>`;
+}
+bind.gravacoes = async () => {
+  const imp = () => escolherArquivo('video/*,audio/*', async f => {
+    const g = { id: uid(), roteiroId: null, titulo: f.name.replace(/\.\w+$/, ''), video: f.type.startsWith('video'), mime: f.type || 'video/mp4', criado: hoje(), dur: 0, bytes: f.size, importado: true, editado: hoje() };
+    try { await DB.put('blobs', g.id, f); S.gravs.unshift(g); save(true); render(); } catch (e) { toast('Não coube no armazenamento do app'); }
+  });
+  $('#gImp').onclick = imp; if ($('#gImp2')) $('#gImp2').onclick = imp;
+  if ($('#gScripts')) $('#gScripts').onclick = () => { R.tab = 'roteiros'; render(); };
+  $$('[data-g]').forEach(el => el.onclick = e => { if (e.target.closest('[data-gm]')) return; tocarGrav(el.dataset.g); });
+  $$('[data-gm]').forEach(b => b.onclick = () => {
+    const g = S.gravs.find(x => x.id === b.dataset.gm);
+    menu([
+      { t: 'Assistir / ouvir', f: () => tocarGrav(g.id) },
+      ...(g.sessId ? [{ t: 'Ver transcrição, comparação e cortes', f: () => abrirResultado(g.sessId) }] : []),
+      { t: 'Salvar na galeria / Downloads', f: () => exportarGrav(g, false) },
+      { t: 'Compartilhar', f: () => exportarGrav(g, true) },
+      { t: 'Renomear', f: () => ask('Nome', g.titulo, v => { if (v) { g.titulo = v; g.editado = hoje(); save(); render(); } }) },
+      { t: 'Apagar', red: true, f: () => confirmar('Apagar esta gravação do app?', 'Apagar', async () => { await DB.del('blobs', g.id); await DB.delRange('chunks', g.id + ':', g.id + ':~'); S.gravs = S.gravs.filter(x => x.id !== g.id); save(true); render(); }) },
+    ]);
+  });
+  try {
+    const e = await navigator.storage.estimate(); const usado = S.gravs.reduce((a, g) => a + (g.bytes || 0), 0);
+    const b = $('#gBar'), t = $('#gEsp'); if (b) { b.style.width = Math.min(100, usado / (e.quota || 1) * 100) + '%'; t.textContent = `${(usado / 1e9).toFixed(2)} GB em gravações · ${((e.quota - e.usage) / 1e9).toFixed(1)} GB livres para o app`; }
+  } catch (x) { const t = $('#gEsp'); if (t) t.textContent = ''; }
+};
+async function tocarGrav(id) {
+  const g = S.gravs.find(x => x.id === id); const blob = await DB.get('blobs', id);
+  if (!blob) return toast(g && g.pendente ? 'Ainda juntando a gravação…' : 'Arquivo não encontrado');
+  const url = URL.createObjectURL(blob);
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.style.background = '#000';
+  ov.innerHTML = `<div class="top" style="background:#000"><button class="ib" id="pvBack" style="color:var(--or)">${I.back}</button><h1>${esc(g.titulo)}</h1><button class="ib" id="pvSh">${I.share}</button></div>
+  <div style="flex:1;display:grid;place-items:center">${g.video ? `<video src="${url}" controls playsinline style="max-width:100%;max-height:100%"></video>` : `<audio src="${url}" controls style="width:90%"></audio>`}</div>`;
+  document.body.appendChild(ov);
+  $('#pvBack', ov).onclick = () => { URL.revokeObjectURL(url); ov.remove(); };
+  $('#pvSh', ov).onclick = () => exportarGrav(g, true);
+}
+async function exportarGrav(g, compartilhar) {
+  const blob = await DB.get('blobs', g.id); if (!blob) return toast('Arquivo não encontrado');
+  const ext = /mp4/.test(g.mime) ? (g.video ? 'mp4' : 'm4a') : /webm/.test(g.mime) ? 'webm' : (g.mime.split('/')[1] || 'bin');
+  if (ext === 'webm' && !g.importado) toast('Este aparelho gravou em WebM: alguns editores não abrem. CapCut e o YouTube abrem.', 3500);
+  salvarArquivo(nomeArq(g.titulo) + '-' + new Date(g.criado).toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.' + ext, g.mime.split(';')[0], blob, compartilhar);
+}
+
+/* =========================================================
+   TEMPORIZADOR VISUAL
+   ========================================================= */
+const TM = { rodando: false, ini: 0, acc: 0, int: 0 };
+function tmDecorrido() { return (TM.acc + (TM.rodando ? performance.now() - TM.ini : 0)) / 1000; }
+function vTimer() {
+  return `<div class="main" style="padding:0;position:relative"><button class="ib" id="tmInfo" style="position:absolute;right:10px;top:calc(10px + var(--safeT))">${I.info}</button>
+  <div id="tm"><svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="#a0a0a8" stroke-width="14"/><circle id="tmArc" cx="100" cy="100" r="86" fill="none" stroke="#ff8a00" stroke-width="14" stroke-dasharray="540.35" stroke-dashoffset="540.35" transform="rotate(-90 100 100)"/><text id="tmTxtSvg" x="100" y="112" text-anchor="middle" fill="#f2f2f2" font-size="38" font-weight="700" font-family="system-ui">00:00</text></svg>
+  <div class="tmC"><button class="cb" id="tmStop">${I.stop}</button><button style="color:var(--or);font-size:18px" id="tmMeta">Alterar meta de tempo<br><span class="small muted">meta: ${fmtT(S.cfg.timer.metaS)}</span></button><button class="cb" id="tmPlay">${TM.rodando ? I.pause : I.play}</button></div></div></div>`;
+}
+function tmDesenhar() {
+  const arc = $('#tmArc'); if (!arc) return;
+  const meta = S.cfg.timer.metaS, d = tmDecorrido(), rest = meta - d;
+  const fr = clamp(d / meta, 0, 1);
+  arc.setAttribute('stroke-dashoffset', String(540.35 * (1 - fr)));
+  arc.setAttribute('stroke', rest < 0 ? '#ff4d4d' : rest <= 10 ? '#ffb04d' : '#ff8a00');
+  const t = Math.abs(rest), m = Math.floor(t / 60), s = Math.floor(t % 60);
+  const txt = $('#tmTxtSvg'); txt.textContent = (rest < 0 ? '-' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  txt.setAttribute('fill', rest < 0 ? '#ff4d4d' : '#f2f2f2');
+}
+bind.timer = () => {
+  tmDesenhar();
+  clearInterval(TM.int); TM.int = setInterval(() => { if (R.tab !== 'timer') return clearInterval(TM.int); tmDesenhar(); }, 200);
+  $('#tmPlay').onclick = () => { if (TM.rodando) { TM.acc += performance.now() - TM.ini; TM.rodando = false; } else { TM.ini = performance.now(); TM.rodando = true; vib(20); } $('#tmPlay').innerHTML = TM.rodando ? I.pause : I.play; };
+  $('#tmStop').onclick = () => { TM.rodando = false; TM.acc = 0; $('#tmPlay').innerHTML = I.play; tmDesenhar(); };
+  $('#tmMeta').onclick = () => ask('Meta de tempo (minutos:segundos)', fmtT(S.cfg.timer.metaS), v => { const m = v.match(/^(\d+)(?::(\d{1,2}))?$/); if (!m) return toast('Use o formato 0:40 ou 7:00'); S.cfg.timer.metaS = Math.max(5, m[2] !== undefined ? +m[1] * 60 + +m[2] : +m[1]); save(); render(); });
+  $('#tmInfo').onclick = () => sheet('<h3>Temporizador</h3><p class="muted">Use para treinar ganchos e Reels: defina a meta (ex.: 0:40). O anel fica laranja-claro nos últimos 10 segundos e vermelho quando estoura, e continua contando em negativo.</p>');
+};
+
+/* =========================================================
+   S PEN, TECLADO E CONTROLES DE MÍDIA
+   ========================================================= */
+const ACOES = { pausar: 'Pausar / continuar', erro: 'Marcar erro', parAnt: 'Parágrafo anterior', parProx: 'Próximo parágrafo', fonteMais: 'Fonte maior / mais rápido', fonteMenos: 'Fonte menor / mais devagar', gravar: 'Iniciar / parar gravação', nada: 'Nada' };
+const GESTOS = { click: '1 toque no botão', double_click: '2 toques no botão', swipe_left: 'Segurar + arrastar ←', swipe_right: 'Segurar + arrastar →', swipe_up: 'Segurar + para cima ↑', swipe_down: 'Segurar + para baixo ↓', circle_cw: 'Segurar + círculo ⟳' };
+let spenTeste = null;
+function executar(acao, origem) {
+  if (spenTeste) { spenTeste(acao, origem); return; }
+  vib(25);
+  if (!RD.on) { if (acao === 'pausar' && R.tab === 'timer') { $('#tmPlay') && $('#tmPlay').click(); } return; }
+  const c = S.cfg;
+  if (acao === 'pausar') { RD.rodando ? pausar() : tocar(); }
+  else if (acao === 'erro') { if (RD.rodando && c.modo === 'voz') fazerErro(sessTempo()); else pularPar(1); }
+  else if (acao === 'parAnt') pularPar(-1);
+  else if (acao === 'parProx') pularPar(1);
+  else if (acao === 'fonteMais' || acao === 'fonteMenos') {
+    const d = acao === 'fonteMais' ? 1 : -1;
+    if (c.modo === 'voz' || !RD.rodando) { c.fonte = clamp(c.fonte + d * 4, 18, 120); reaplicarMantendo(); flash('Fonte ' + c.fonte); }
+    else if (c.modo === 'ppm') { c.ppm = clamp(c.ppm + d * 10, 40, 400); flash(c.ppm + ' ppm'); }
+    else { c.pxSeg = clamp(c.pxSeg + d * 10, 5, 600); flash(c.pxSeg + ' px/s'); }
+    save();
+  }
+  else if (acao === 'gravar') { if (RD.gravando) { pararGravacao(); pausar(); } else { if (!c.cameraModo) { c.cameraModo = true; aplicarCamera(); } tocar(true); } }
+}
+/* APK: o Android chama window.__spen('click'|'double_click'|...) */
+window.__spen = g => { const a = S.cfg.spen[g] || 'nada'; if (a !== 'nada') executar(a, g); else if (spenTeste) spenTeste('nada', g); };
+/* teclado / controle Bluetooth (e teclas que o APK repassa) */
+document.addEventListener('keydown', e => {
+  if (ED.on || /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
+  const map = { F1: 'click', F2: 'double_click', F3: 'swipe_left', F4: 'swipe_right', F5: 'swipe_up', F6: 'swipe_down', F7: 'circle_cw' };
+  if (map[e.key]) { e.preventDefault(); window.__spen(map[e.key]); return; }
+  if (!RD.on) return;
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'MediaPlayPause') { e.preventDefault(); executar('pausar', 'tecla'); }
+  else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); executar('parProx', 'tecla'); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); executar('parAnt', 'tecla'); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); executar('fonteMais', 'tecla'); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); executar('fonteMenos', 'tecla'); }
+  else if (e.key === 'Escape') { if (RD.rodando) pausar(); }
+});
+/* navegador: S Pen (Air actions de mídia) → Media Session. Áudio mudo em loop faz o Android tratar o app como player. */
+function wavMudo() {
+  const sr = 8000, n = sr, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+let midiaOk = false;
+function ativarMidia() {
+  if (APK) return; // no APK a S Pen chega pelas Air actions do app
+  const a = $('#silAudio'); if (!a.src) a.src = wavMudo();
+  a.volume = 0.01; a.play().catch(() => {});
+  if (!('mediaSession' in navigator)) return;
+  if (!midiaOk) {
+    midiaOk = true;
+    const ms = navigator.mediaSession;
+    const h = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
+    h('play', () => { a.play().catch(() => {}); window.__spen('click'); });
+    h('pause', () => { window.__spen('click'); setTimeout(() => a.play().catch(() => {}), 50); });
+    h('nexttrack', () => window.__spen('double_click'));
+    h('previoustrack', () => window.__spen('swipe_left'));
+  }
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: RD.r ? RD.r.titulo : 'Ponto', artist: 'Ponto · teleprompter', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.playbackState = 'playing'; } catch (e) {}
+}
+function pararMidia() { if (APK) return; const a = $('#silAudio'); try { a.pause(); } catch (e) {} }
+function telaSpen() {
+  const c = S.cfg;
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
+  const desenhar = () => {
+    ov.innerHTML = `<div class="top"><button class="ib" id="spBack" style="color:var(--or)">${I.back}</button><h1>S Pen e controles</h1><span style="width:42px"></span></div><div class="main">
+      <div class="plan small">${APK ? 'No app instalado, todos os gestos funcionam. Ligue em <b>Configurações › Recursos avançados › S Pen › Air actions</b> e confira o Ponto em <b>Ações do app</b> (lá também dá para trocar os gestos).' : 'Pelo navegador, só chegam <b>1 toque</b> e <b>2 toques</b> (a S Pen trata o app como player de mídia). Para os gestos de arrastar e o círculo, use o <b>app instalado (APK)</b>.'}<br><br>Air actions precisa estar ligado: <b>Configurações › Recursos avançados › S Pen › Air actions</b>.</div>
+      <div class="sec">O que cada gesto faz</div>
+      <div class="lst">${Object.entries(GESTOS).map(([g, t]) => `<button class="li" data-g="${g}" style="width:100%;text-align:left${!APK && !/click/.test(g) ? ';opacity:.5' : ''}"><div class="tx"><b>${t}</b><span>${!APK && !/click/.test(g) ? 'só no app instalado' : ''}</span></div><div class="vl">${ACOES[c.spen[g]] || 'Nada'}</div></button>`).join('')}</div>
+      <div class="sec">Testar</div>
+      <div class="plan"><div class="small muted">Toque em Testar e use a S Pen longe do celular.</div><div class="test" id="spOut" style="text-align:center;font-size:22px;color:var(--or)">—</div><button class="btn or" id="spTest">Testar S Pen</button></div>
+      <div class="sec">Teclado ou controle Bluetooth</div>
+      <div class="plan small muted"><kbd>Espaço</kbd> pausar · <kbd>→</kbd> <kbd>←</kbd> parágrafo · <kbd>↑</kbd> <kbd>↓</kbd> fonte/velocidade · botão play/pause de controle de mídia também funciona.</div>
+    </div>`;
+    $('#spBack', ov).onclick = () => { spenTeste = null; pararMidia(); ov.remove(); };
+    $$('[data-g]', ov).forEach(b => b.onclick = () => menu(Object.entries(ACOES).map(([k, t]) => ({ t, f: () => { c.spen[b.dataset.g] = k; save(); desenhar(); } }))));
+    $('#spTest', ov).onclick = () => {
+      ativarMidia(); $('#spOut', ov).textContent = 'Aguardando a S Pen…';
+      spenTeste = (acao, g) => { vib(40); $('#spOut', ov).innerHTML = `${GESTOS[g] || g}<br><span style="color:#fff;font-size:16px">→ ${ACOES[acao] || acao}</span>`; };
+    };
+  };
+  document.body.appendChild(ov); desenhar();
+}
+
+/* =========================================================
+   AJUSTES
+   ========================================================= */
+function vAjustes() {
+  const c = S.cfg;
+  return `<div class="top"><span style="width:42px"></span><h1>Ajustes</h1><span style="width:42px"></span></div><div class="main">
+  ${!APK && /Android/i.test(navigator.userAgent) ? `<div class="plan" style="border-color:var(--or)"><b>Baixe o app Android</b><div class="small muted" style="margin:6px 0 10px">Com o app instalado: todos os gestos da S Pen, tela inteira de verdade e voz sem depender do Chrome.</div><a class="btn or" href="${APK_URL}">Baixar Ponto.apk</a></div>` : ''}
+  <div class="sec">Leitura</div>
+  <div class="lst">
+    ${liV('fonte', I.tt, 'Tamanho da fonte', 'Padrão ao abrir', c.fonte)}
+    ${liV('modo', I.play, 'Modo padrão', 'Como o texto rola', { voz: 'Voz', fixa: 'Velocidade fixa', tempo: 'Tempo total', ppm: 'Palavras/min' }[c.modo])}
+    ${liV('ppm', I.walk, 'Palavras por minuto', 'Também usado no tempo estimado', c.ppm)}
+    ${liSw('telaCheia', I.full, 'Abrir a leitura em tela inteira', 'Esconde as barras do celular', c.telaCheia)}
+    ${liSw('telaAcesa', I.phone, 'Manter a tela acesa', 'Durante a leitura', c.telaAcesa)}
+  </div>
+  <div class="sec">Voz</div>
+  <div class="lst">
+    ${liV('sensib', I.mic, 'Sensibilidade', 'Alta avança mais rápido; baixa exige mais palavras', { baixa: 'Baixa', media: 'Média', alta: 'Alta' }[c.voz.sensib])}
+    ${liV('palavraErro', I.wave, 'Palavra de comando', 'Diga sozinha para marcar erro e recomeçar a frase', '“' + esc(c.voz.palavraErro) + '”')}
+    ${liSw('gravarAudio', I.wave, 'Gravar áudio no modo Voz', 'Para transcrição, cortes e legenda', c.voz.gravarAudio)}
+    ${liV('testeMic', I.mic, 'Testar microfone e voz', 'Inclui o teste com gravação ao mesmo tempo', '›')}
+  </div>
+  <div class="sec">Câmera</div>
+  <div class="lst">
+    ${liV('res', I.cam, 'Qualidade', 'Gravação pelo app', c.cam.res + 'p')}
+    ${liV('lado', I.cam, 'Câmera', 'Frontal para olhar para a lente', c.cam.lado === 'user' ? 'Frontal' : 'Traseira')}
+    ${liV('micSel', I.mic, 'Microfone', 'Usado na gravação', '<span id="ajMic">Padrão</span>')}
+  </div>
+  <div class="sec">Controles</div>
+  <div class="lst">${liV('spen', I.spen, 'S Pen e controles', 'Gestos, teste e teclado Bluetooth', '›')}</div>
+  <div class="sec">Dados</div>
+  <div class="lst">
+    ${liV('bkp', I.share, 'Exportar backup dos roteiros', 'Arquivo .json', '›')}
+    ${liV('rst', I.doc, 'Restaurar backup', 'Junta com o que já existe', '›')}
+  </div>
+  <div class="sec">App</div>
+  <div class="lst">
+    ${liV('upd', I.swap, 'Procurar atualização', 'Versão ' + APP_V + (APK ? ' · app instalado' : ''), '›')}
+    ${liSw('autoUpd', I.swap, 'Atualizar sozinho', 'Quando não estiver lendo', c.autoUpd)}
+    ${liV('hist', I.info, 'Novidades da versão', 'Histórico', '›')}
+  </div>
+  <p class="small muted" style="text-align:center">Ponto · teleprompter com voz · tudo fica no seu aparelho</p></div>`;
+}
+bind.ajustes = () => {
+  const c = S.cfg;
+  nomeMic().then(n => { const e = $('#ajMic'); if (e) e.textContent = n; });
+  $$('[data-sw]').forEach(li => li.onclick = () => { const k = li.dataset.sw; if (k === 'gravarAudio') c.voz.gravarAudio = !c.voz.gravarAudio; else c[k] = !c[k]; save(); render(); });
+  $$('[data-v]').forEach(li => li.onclick = () => {
+    const k = li.dataset.v;
+    if (k === 'fonte') ask('Tamanho da fonte (18 a 120)', c.fonte, v => { c.fonte = clamp(+v || 42, 18, 120); save(); render(); }, 'number');
+    if (k === 'modo') menu(MODOS.map(([m, t]) => ({ t, f: () => { c.modo = m; save(); render(); } })));
+    if (k === 'ppm') ask('Palavras por minuto', c.ppm, v => { c.ppm = clamp(+v || 150, 40, 400); save(); render(); }, 'number');
+    if (k === 'sensib') menu([['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']].map(([m, t]) => ({ t, f: () => { c.voz.sensib = m; save(); render(); } })));
+    if (k === 'palavraErro') ask('Palavra de comando (uma palavra que você não usa nos vídeos)', c.voz.palavraErro, v => { const n = norm(v); if (n.length !== 1) return toast('Use uma palavra só'); c.voz.palavraErro = v.trim(); save(); render(); });
+    if (k === 'testeMic') testeMic();
+    if (k === 'res') { c.cam.res = c.cam.res === '1080' ? '720' : '1080'; save(); render(); }
+    if (k === 'lado') { c.cam.lado = c.cam.lado === 'user' ? 'environment' : 'user'; save(); render(); }
+    if (k === 'micSel') escolherMic().then(() => render());
+    if (k === 'spen') telaSpen();
+    if (k === 'bkp') exportarBackup();
+    if (k === 'rst') importarBackup();
+    if (k === 'upd') chkUpd(true);
+    if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
+  });
+};
+const HIST = [['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+/* teste do microfone: reconhecimento sozinho e junto com gravação */
+function testeMic() {
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
+  ov.innerHTML = `<div class="top"><button class="ib" id="tmBack" style="color:var(--or)">${I.back}</button><h1>Testar microfone e voz</h1><span style="width:42px"></span></div><div class="main">
+    <div class="plan small">Motor de voz: <b id="tmMotor">${APK ? 'Android' : (window.webkitSpeechRecognition || window.SpeechRecognition) ? 'Chrome (precisa de internet)' : 'indisponível'}</b></div>
+    <button class="btn or" id="tmA">1. Testar só a voz</button>
+    <button class="btn" id="tmB" style="margin-top:10px">2. Testar a voz gravando áudio junto</button>
+    <button class="btn" id="tmC" style="margin-top:10px">3. Testar a voz gravando vídeo junto</button>
+    <div class="lvl" style="margin-top:14px"><i id="tmLvl"></i></div>
+    <div class="test" id="tmOut"><span class="muted">Fale algo depois de tocar num teste…</span></div>
+    <div class="small" id="tmRes"></div>
+    <button class="btn" id="tmPara" style="margin-top:10px">Parar</button>
+    <p class="small muted">Se o teste 2 ou 3 não mostrar texto, o celular não deixa reconhecer e gravar ao mesmo tempo. Nesse caso, desligue “Gravar áudio no modo Voz” ou use o app instalado.</p></div>`;
+  document.body.appendChild(ov);
+  let stream = null, mr = null, ac = null, raf = 0, n = 0, t0 = 0, estado = '';
+  const out = $('#tmOut', ov), res = $('#tmRes', ov);
+  const parar = () => { Ear.stop(); if (mr && mr.state !== 'inactive') try { mr.stop(); } catch (e) {} if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; mr = null; cancelAnimationFrame(raf); if (ac) ac.close(); ac = null; };
+  const nivel = s => { try { ac = new AudioContext(); const an = ac.createAnalyser(); ac.createMediaStreamSource(s).connect(an); const d = new Uint8Array(an.fftSize); const f = () => { an.getByteTimeDomainData(d); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x - 128)); $('#tmLvl', ov).style.width = Math.min(100, m * 1.6) + '%'; raf = requestAnimationFrame(f); }; f(); } catch (e) {} };
+  const rodar = async modo => {
+    parar(); n = 0; t0 = performance.now(); out.innerHTML = '<span class="muted">Fale agora…</span>'; res.textContent = '';
+    try {
+      if (modo !== 'voz') {
+        stream = await navigator.mediaDevices.getUserMedia(modo === 'video' ? { video: true, audio: true } : { audio: true });
+        nivel(stream); mr = new MediaRecorder(stream); mr.start(1000);
+      }
+    } catch (e) { res.innerHTML = '<span style="color:#ff8080">Não abriu o ' + (modo === 'video' ? 'câmera/microfone' : 'microfone') + ': ' + esc(e.message) + '</span>'; }
+    const ok = Ear.start((id, txt, fin) => { n++; out.textContent = txt; res.innerHTML = `<span style="color:var(--grn)">Reconhecendo ${mr ? 'com gravação junto ✔' : '✔'}</span>`; }, st => {
+      estado = st;
+      if (st === 'mic') res.innerHTML = '<span style="color:#ff8080">Microfone ocupado: o celular não deixa reconhecer e gravar juntos.</span>';
+      if (st === 'rede') res.innerHTML = '<span style="color:#ff8080">Sem internet para o reconhecimento do Chrome.</span>';
+      if (st === 'negado') res.innerHTML = '<span style="color:#ff8080">Permissão do microfone negada.</span>';
+    });
+    if (!ok) res.innerHTML = '<span style="color:#ff8080">Reconhecimento de voz indisponível.</span>';
+    setTimeout(() => { if (!n && Ear.ativo) res.innerHTML += '<br><span style="color:var(--yel)">Nada reconhecido em 8 s. ' + (mr ? 'Provável conflito com a gravação.' : 'Fale mais perto do celular.') + '</span>'; }, 8000);
+  };
+  $('#tmA', ov).onclick = () => rodar('voz');
+  $('#tmB', ov).onclick = () => rodar('audio');
+  $('#tmC', ov).onclick = () => rodar('video');
+  $('#tmPara', ov).onclick = parar;
+  $('#tmBack', ov).onclick = () => { parar(); ov.remove(); };
+}
+
+/* =========================================================
+   ATUALIZAÇÃO (site e APK)
+   ========================================================= */
+let updPend = null;
+async function chkUpd(manual) {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+    const j = await r.json();
+    if (j.v && j.v !== APP_V) { updPend = j.v; mostrarUpd(); if (manual) toast('Versão nova: ' + j.v); }
+    else if (manual) toast('Você já está na versão mais nova (' + APP_V + ')');
+  } catch (e) { if (manual) toast('Sem conexão para procurar atualização'); }
+  if (APK) {
+    try {
+      const r = await fetch('apk.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const j = await r.json();
+      if (j.versionCode > APK && !sessionStorage.getItem('apkAvisado')) {
+        sessionStorage.setItem('apkAvisado', '1');
+        const sh = sheet(`<h3>Nova versão do app instalado</h3><p class="muted small">${esc(j.novidades || 'Melhorias na parte do Android (S Pen, voz, câmera).')}</p><a class="btn or" href="${esc(j.url || APK_URL)}">Baixar e instalar</a><p class="small muted">O Android vai pedir um toque em “Instalar”. Seus roteiros continuam.</p>`);
+        $('a', sh).onclick = e => { e.preventDefault(); if (window.PontoAPK && PontoAPK.abrir) PontoAPK.abrir(j.url || APK_URL); else location.href = j.url || APK_URL; };
+      }
+    } catch (e) {}
+  }
+}
+function mostrarUpd() {
+  if ($('.upbar')) return;
+  if (S.cfg.autoUpd && !RD.on && !ED.on) { aplicarUpd(); return; }
+  const b = document.createElement('button'); b.className = 'upbar'; b.textContent = 'Versão nova (' + updPend + ') — toque para atualizar';
+  b.onclick = aplicarUpd; document.body.appendChild(b);
+}
+async function aplicarUpd() {
+  if (RD.on || ED.on) { toast('Atualizo quando você sair da leitura'); return; }
+  save(true);
+  sessionStorage.setItem('atualizou', updPend || '1');
+  try { const rs = await navigator.serviceWorker.getRegistrations(); for (const r of rs) await r.unregister(); const ks = await caches.keys(); for (const k of ks) await caches.delete(k); } catch (e) {}
+  location.reload();
+}
+setInterval(() => chkUpd(), 30 * 60 * 1000);
+
+/* =========================================================
+   INÍCIO
+   ========================================================= */
+load(); render();
+recuperarPendentes();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+setTimeout(() => chkUpd(), 3000);
+const at = sessionStorage.getItem('atualizou'); if (at) { sessionStorage.removeItem('atualizou'); setTimeout(() => toast('App atualizado para a versão ' + APP_V), 600); }
+window.addEventListener('beforeunload', () => { if (RD.on && RD.r) RD.r.pos = curWi(); save(true); });
+/* voltar do Android (APK chama window.__voltar(); retorna 1 se tratou) */
+window.__voltar = () => {
+  const bg = $('#layer .sheetbg'); if (bg) { bg.remove(); return 1; }
+  const ovs = $$('body > .ov'); const top = ovs[ovs.length - 1];
+  if (top) { const b = top.querySelector('#rsBack,#spBack,#tmBack,#pvBack'); if (b) { b.click(); return 1; } if (top.id === 'ed') { ED.fechar(); return 1; } if (top.id === 'rd') { if (RD.rodando) pausar(); else sairLeitor(); return 1; } }
+  if (R.tab !== 'roteiros') { R.tab = 'roteiros'; render(); return 1; }
+  return 0;
+};
+</script>
+</body>
+</html>
