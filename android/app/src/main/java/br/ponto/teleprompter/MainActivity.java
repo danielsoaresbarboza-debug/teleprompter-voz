@@ -59,6 +59,10 @@ public class MainActivity extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    // texto pode subir até a borda de cima, inclusive em volta da câmera frontal
+    WindowManager.LayoutParams lp = getWindow().getAttributes();
+    lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+    getWindow().setAttributes(lp);
     web = new WebView(this);
     setContentView(web);
     WebSettings s = web.getSettings();
