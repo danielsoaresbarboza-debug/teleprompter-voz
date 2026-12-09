@@ -216,7 +216,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.2.1';
+const APP_V = '1.3.0';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -279,7 +279,7 @@ const CFG0 = {
   espelhoH: false, espelhoV: false, contagem: 0, tempoRestante: false,
   modo: 'voz', pxSeg: 60, tempoTotalS: 60, ppm: 150,
   voz: { lang: 'pt-BR', sensib: 'media', mic: 'default', palavraErro: 'erro', gravarAudio: true },
-  spen: { click: 'pausar', double_click: 'erro', swipe_left: 'parAnt', swipe_right: 'parProx', swipe_up: 'fonteMais', swipe_down: 'fonteMenos', circle_cw: 'gravar' },
+  spen: { click: 'pausar', double_click: 'erro', swipe_left: 'parAnt', swipe_right: 'parProx', swipe_up: 'fraProx', swipe_down: 'fraAnt', circle_cw: 'gravar' },
   cam: { res: '1080', lado: 'user' }, telaAcesa: true, telaCheia: true, cameraModo: false,
   timer: { metaS: 60 }, autoUpd: true
 };
@@ -296,6 +296,8 @@ function load() {
   S.cfg = Object.assign({}, CFG0, S.cfg || {});
   S.cfg.voz = Object.assign({}, CFG0.voz, S.cfg.voz || {});
   S.cfg.spen = Object.assign({}, CFG0.spen, S.cfg.spen || {});
+  // 1.3: S Pen para cima/baixo passa a andar por frase (quem estava no padrão antigo)
+  if (!S.cfg.spenV13) { if (S.cfg.spen.swipe_up === 'fonteMais') S.cfg.spen.swipe_up = 'fraProx'; if (S.cfg.spen.swipe_down === 'fonteMenos') S.cfg.spen.swipe_down = 'fraAnt'; S.cfg.spenV13 = true; }
   S.cfg.cam = Object.assign({}, CFG0.cam, S.cfg.cam || {});
   S.cfg.timer = Object.assign({}, CFG0.timer, S.cfg.timer || {});
   S.gravs = S.gravs || []; S.pastas = S.pastas || [];
@@ -1107,6 +1109,16 @@ function pularPar(dir) {
   if (S.cfg.modo === 'voz') { lidoAte = -2; $$('#rdText .w.lido').forEach(e => e.classList.remove('lido')); marcarLidos(); RD.ctx = []; }
   flash(dir < 0 ? '⏮ Parágrafo anterior' : '⏭ Próximo parágrafo');
 }
+/* frase anterior / próxima (início de frase = depois de . ! ? : ou começo de parágrafo) */
+function iniFrase(i) { while (i > 0 && !RD.words[i - 1].fimFrase && RD.words[i - 1].p === RD.words[i].p) i--; return i; }
+function pularFrase(dir) {
+  const wi = curWi(); let alvo;
+  if (dir > 0) { let i = wi; while (i < RD.words.length - 1 && !(RD.words[i].fimFrase || RD.words[i + 1].p !== RD.words[i].p)) i++; alvo = Math.min(i + 1, RD.words.length - 1); }
+  else { const ini = iniFrase(wi); alvo = (wi - ini > 1 || ini === 0) ? ini : iniFrase(ini - 1); }
+  setCursorWi(alvo, true); RD.tReach.length = Math.min(RD.tReach.length, RD.cur);
+  if (S.cfg.modo === 'voz') { lidoAte = -2; $$('#rdText .w.lido').forEach(e => e.classList.remove('lido')); marcarLidos(); ALN.ctx = []; }
+  flash(dir < 0 ? '↑ Frase anterior' : '↓ Próxima frase');
+}
 function flash(t) { const r = $('#rd'); if (!r) return toast(t); const d = document.createElement('div'); d.className = 'spenFlash'; d.textContent = t; r.appendChild(d); setTimeout(() => d.remove(), 900); }
 
 /* ---------- loop de rolagem ---------- */
@@ -1599,7 +1611,7 @@ bind.timer = () => {
 /* =========================================================
    S PEN, TECLADO E CONTROLES DE MÍDIA
    ========================================================= */
-const ACOES = { pausar: 'Pausar / continuar', erro: 'Marcar erro', parAnt: 'Parágrafo anterior', parProx: 'Próximo parágrafo', fonteMais: 'Fonte maior / mais rápido', fonteMenos: 'Fonte menor / mais devagar', gravar: 'Iniciar / parar gravação', nada: 'Nada' };
+const ACOES = { pausar: 'Pausar / continuar', erro: 'Marcar erro', fraProx: 'Próxima frase', fraAnt: 'Frase anterior', parAnt: 'Parágrafo anterior', parProx: 'Próximo parágrafo', fonteMais: 'Fonte maior / mais rápido', fonteMenos: 'Fonte menor / mais devagar', gravar: 'Iniciar / parar gravação', nada: 'Nada' };
 const GESTOS = { click: '1 toque no botão', double_click: '2 toques no botão', swipe_left: 'Segurar + arrastar ←', swipe_right: 'Segurar + arrastar →', swipe_up: 'Segurar + para cima ↑', swipe_down: 'Segurar + para baixo ↓', circle_cw: 'Segurar + círculo ⟳' };
 let spenTeste = null;
 function executar(acao, origem) {
@@ -1611,6 +1623,8 @@ function executar(acao, origem) {
   else if (acao === 'erro') { if (RD.rodando && c.modo === 'voz') fazerErro(sessTempo()); else pularPar(1); }
   else if (acao === 'parAnt') pularPar(-1);
   else if (acao === 'parProx') pularPar(1);
+  else if (acao === 'fraProx') pularFrase(1);
+  else if (acao === 'fraAnt') pularFrase(-1);
   else if (acao === 'fonteMais' || acao === 'fonteMenos') {
     const d = acao === 'fonteMais' ? 1 : -1;
     if (c.modo === 'voz' || !RD.rodando) { c.fonte = clamp(c.fonte + d * 4, 18, 120); reaplicarMantendo(); flash('Fonte ' + c.fonte); }
@@ -1631,8 +1645,8 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter' || e.key === 'MediaPlayPause') { e.preventDefault(); executar('pausar', 'tecla'); }
   else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); executar('parProx', 'tecla'); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); executar('parAnt', 'tecla'); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); executar('fonteMais', 'tecla'); }
-  else if (e.key === 'ArrowDown') { e.preventDefault(); executar('fonteMenos', 'tecla'); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); executar('fraAnt', 'tecla'); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); executar('fraProx', 'tecla'); }
   else if (e.key === 'Escape') { if (RD.rodando) pausar(); }
 });
 /* navegador: S Pen (Air actions de mídia) → Media Session. Áudio mudo em loop faz o Android tratar o app como player. */
@@ -1665,13 +1679,13 @@ function telaSpen() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
   const desenhar = () => {
     ov.innerHTML = `<div class="top"><button class="ib" id="spBack" style="color:var(--or)">${I.back}</button><h1>S Pen e controles</h1><span style="width:42px"></span></div><div class="main">
-      <div class="plan small">${APK ? 'No app instalado: <b>1 e 2 toques</b> chegam como controle de mídia (precisa estar ligado em Ações suspensas › <b>Mídia</b>). Os gestos de arrastar e o círculo chegam pelas <b>Ações do app</b>: em Ações suspensas, procure o <b>Ponto</b> e ligue. Toque em Testar antes, para o app virar o “player” ativo.' : 'Pelo navegador, só chegam <b>1 toque</b> e <b>2 toques</b> (a S Pen trata o app como player de mídia). Para os gestos de arrastar e o círculo, use o <b>app instalado (APK)</b>.'}<br><br>Air actions precisa estar ligado: <b>Configurações › Recursos avançados › S Pen › Air actions</b>.</div>
+      <div class="plan small">${APK ? 'No app instalado: <b>1 e 2 toques</b> chegam como controle de mídia (precisa estar ligado em Ações suspensas › <b>Mídia</b>). Os gestos de arrastar e o círculo chegam pelas <b>Ações do app</b>: abra Ações suspensas (toque no nome, não no botão), procure o <b>Ponto</b> na lista de apps e <b>ligue</b>. Ele vem desligado: a Samsung só deixa ligado de fábrica para apps parceiros. Os nomes que aparecem lá são os de fábrica; vale o que está escolhido aqui. Toque em Testar antes, para o app virar o “player” ativo.' : 'Pelo navegador, só chegam <b>1 toque</b> e <b>2 toques</b> (a S Pen trata o app como player de mídia). Para os gestos de arrastar e o círculo, use o <b>app instalado (APK)</b>.'}<br><br>Air actions precisa estar ligado: <b>Configurações › Recursos avançados › S Pen › Air actions</b>.</div>
       <div class="sec">O que cada gesto faz</div>
       <div class="lst">${Object.entries(GESTOS).map(([g, t]) => `<button class="li" data-g="${g}" style="width:100%;text-align:left${!APK && !/click/.test(g) ? ';opacity:.5' : ''}"><div class="tx"><b>${t}</b><span>${!APK && !/click/.test(g) ? 'só no app instalado' : ''}</span></div><div class="vl">${ACOES[c.spen[g]] || 'Nada'}</div></button>`).join('')}</div>
       <div class="sec">Testar</div>
       <div class="plan"><div class="small muted">Toque em Testar e use a S Pen longe do celular.</div><div class="test" id="spOut" style="text-align:center;font-size:22px;color:var(--or)">—</div><button class="btn or" id="spTest">Testar S Pen</button></div>
       <div class="sec">Teclado ou controle Bluetooth</div>
-      <div class="plan small muted"><kbd>Espaço</kbd> pausar · <kbd>→</kbd> <kbd>←</kbd> parágrafo · <kbd>↑</kbd> <kbd>↓</kbd> fonte/velocidade · botão play/pause de controle de mídia também funciona.</div>
+      <div class="plan small muted"><kbd>Espaço</kbd> pausar · <kbd>→</kbd> <kbd>←</kbd> parágrafo · <kbd>↑</kbd> <kbd>↓</kbd> frase · botão play/pause de controle de mídia também funciona.</div>
     </div>`;
     $('#spBack', ov).onclick = () => { spenTeste = null; pararMidia(); ov.remove(); };
     $$('[data-g]', ov).forEach(b => b.onclick = () => menu(Object.entries(ACOES).map(([k, t]) => ({ t, f: () => { c.spen[b.dataset.g] = k; save(); desenhar(); } }))));
@@ -1751,7 +1765,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
