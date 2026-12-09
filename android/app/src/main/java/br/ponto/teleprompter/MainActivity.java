@@ -7,7 +7,14 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioTrack;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -167,6 +174,48 @@ public class MainActivity extends Activity {
     }
   }
 
+  /* ---------------- S Pen pelo controle de mídia ----------------
+   * As Air actions de mídia (1 toque = play/pause, 2 toques = próxima) vão para o app que está "tocando".
+   * Durante a leitura o app vira um player: sessão de mídia ativa + áudio mudo em loop. */
+  MediaSession ms; AudioTrack mudoTrack; AudioFocusRequest foco;
+  void midia(boolean on, String titulo) {
+    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    if (on) {
+      if (ms == null) {
+        ms = new MediaSession(this, "Ponto");
+        ms.setCallback(new MediaSession.Callback() {
+          @Override public void onPlay() { js("window.__spen&&__spen('click','mídia')"); }
+          @Override public void onPause() { js("window.__spen&&__spen('click','mídia')"); }
+          @Override public void onSkipToNext() { js("window.__spen&&__spen('double_click','mídia')"); }
+          @Override public void onSkipToPrevious() { js("window.__spen&&__spen('swipe_left','mídia')"); }
+        });
+      }
+      ms.setPlaybackState(new PlaybackState.Builder()
+        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+        .setState(PlaybackState.STATE_PLAYING, 0, 1f).build());
+      ms.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, titulo == null || titulo.isEmpty() ? "Ponto" : titulo).putString(MediaMetadata.METADATA_KEY_ARTIST, "Ponto · teleprompter").build());
+      ms.setActive(true);
+      AudioAttributes aa = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+      if (foco == null) foco = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(aa).setOnAudioFocusChangeListener(f -> {}).build();
+      try { am.requestAudioFocus(foco); } catch (Exception e) {}
+      if (mudoTrack == null) {
+        try {
+          int n = 8000; short[] zeros = new short[n];
+          mudoTrack = new AudioTrack.Builder().setAudioAttributes(aa)
+            .setAudioFormat(new AudioFormat.Builder().setSampleRate(8000).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build();
+          mudoTrack.write(zeros, 0, n);
+          mudoTrack.setLoopPoints(0, n, -1);
+          mudoTrack.play();
+        } catch (Exception e) { mudoTrack = null; }
+      }
+    } else {
+      if (mudoTrack != null) { try { mudoTrack.stop(); mudoTrack.release(); } catch (Exception e) {} mudoTrack = null; }
+      if (ms != null) { ms.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_PAUSED, 0, 1f).setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PLAY_PAUSE).build()); }
+      if (foco != null) { try { am.abandonAudioFocusRequest(foco); } catch (Exception e) {} }
+    }
+  }
+
   /* ---------------- tela inteira e tela acesa ---------------- */
   void telaCheia(boolean on) {
     if (Build.VERSION.SDK_INT >= 30) {
@@ -189,6 +238,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void telaCheia(boolean on) { ui.post(() -> MainActivity.this.telaCheia(on)); }
     @JavascriptInterface public void telaAcesa(boolean on) { ui.post(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
     @JavascriptInterface public void abrir(String url) { ui.post(() -> abrirFora(url)); }
+    @JavascriptInterface public void midia(boolean on, String titulo) { ui.post(() -> MainActivity.this.midia(on, titulo)); }
     @JavascriptInterface public int salvarIni(String nome, String mime) throws Exception {
       ContentValues cv = new ContentValues();
       cv.put(MediaStore.MediaColumns.DISPLAY_NAME, nome);
@@ -241,7 +291,8 @@ public class MainActivity extends Activity {
       case KeyEvent.KEYCODE_MEDIA_PREVIOUS: g = "swipe_left"; break;
     }
     if (g != null) {
-      if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) js("window.__spen&&__spen('" + g + "')");
+      String via = e.getKeyCode() >= KeyEvent.KEYCODE_F1 && e.getKeyCode() <= KeyEvent.KEYCODE_F12 ? "Ações do app" : "tecla de mídia";
+      if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) js("window.__spen&&__spen('" + g + "','" + via + "')");
       return true;
     }
     return super.dispatchKeyEvent(e);
@@ -261,7 +312,7 @@ public class MainActivity extends Activity {
     if (rc == 7 && fileCb != null) { fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d)); fileCb = null; }
   }
   @Override protected void onPause() { super.onPause(); if (ouvindo) { ouvindo = false; if (sr != null) try { sr.cancel(); } catch (Exception e) {} silenciar(false); } }
-  @Override protected void onDestroy() { silenciar(false); if (sr != null) sr.destroy(); super.onDestroy(); }
+  @Override protected void onDestroy() { silenciar(false); midia(false, ""); if (ms != null) ms.release(); if (sr != null) sr.destroy(); super.onDestroy(); }
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
   @Override public void onBackPressed() {
     web.evaluateJavascript("(function(){try{return window.__voltar?__voltar():0}catch(e){return 0}})()", r -> { if (!"1".equals(r)) MainActivity.super.onBackPressed(); });
