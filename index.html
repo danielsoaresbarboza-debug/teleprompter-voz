@@ -166,8 +166,20 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 .recDot i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.2}}
 .remain{position:absolute;right:14px;top:calc(82px + var(--safeT));background:#000a;border-radius:12px;padding:6px 10px;font-size:14px;z-index:5;font-variant-numeric:tabular-nums}
+.vtest{position:absolute;inset:0;z-index:9;background:#000d;display:flex;align-items:center;justify-content:center;padding:20px}
+.vtest .cx{background:#1d1d1d;border:2px solid #333;border-radius:24px;padding:22px 18px;width:min(92vw,460px);text-align:center}
+.vtest h3{margin:0 0 6px;font-size:18px;color:#ccc;font-weight:500}
+.vtest .fr{font-size:30px;font-weight:700;margin:10px 0 14px;color:#fff}
+.vtest .st{font-size:16px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
+.vtest .st i{width:12px;height:12px;border-radius:50%;background:var(--yel);flex:none}
+.vtest .st.on i{background:var(--grn);animation:pulse 1.4s infinite}
+.vtest .st.ok{color:var(--grn);font-size:22px;font-weight:700}
+.vtest .st.erro{color:#ff9b9b}
+.vtest .lv{height:8px;background:#333;border-radius:4px;overflow:hidden;margin:10px 0}
+.vtest .lv i{display:block;height:100%;width:0;background:var(--grn)}
+.vtest .row{margin-top:14px}
 .count{position:absolute;inset:0;display:grid;place-items:center;font-size:30vw;font-weight:700;color:var(--or);z-index:8;background:#0008}
-.spenFlash{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);background:#000c;border:2px solid var(--or);color:var(--or);border-radius:20px;padding:14px 22px;font-size:20px;z-index:9;pointer-events:none}
+.spenFlash{position:absolute;bottom:calc(112px + var(--safeB));left:50%;transform:translateX(-50%);white-space:nowrap;background:#000c;border:2px solid var(--or);color:var(--or);border-radius:20px;padding:14px 22px;font-size:20px;z-index:9;pointer-events:none}
 /* resultado */
 .tabs{display:flex;gap:6px;background:var(--bg2);border-radius:14px;padding:4px;margin-bottom:14px}
 .tabs button{flex:1;padding:10px 4px;border-radius:10px;font-size:14px}
@@ -216,7 +228,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.3.0';
+const APP_V = '1.4.0';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -278,7 +290,7 @@ const CFG0 = {
   fonte: 42, alinh: 'esq', margem: 5, cue: 0.30, mostrarCue: false, faixa: false, faixaLinhas: 3, pausa1: 0.6, pausa2: 1.5, reguas: true,
   espelhoH: false, espelhoV: false, contagem: 0, tempoRestante: false,
   modo: 'voz', pxSeg: 60, tempoTotalS: 60, ppm: 150,
-  voz: { lang: 'pt-BR', sensib: 'media', mic: 'default', palavraErro: 'erro', gravarAudio: true },
+  voz: { lang: 'pt-BR', sensib: 'media', mic: 'default', palavraErro: 'erro', gravarAudio: true, teste: true, frase: 'Teste, um, dois, três' },
   spen: { click: 'pausar', double_click: 'erro', swipe_left: 'parAnt', swipe_right: 'parProx', swipe_up: 'fraProx', swipe_down: 'fraAnt', circle_cw: 'gravar' },
   cam: { res: '1080', lado: 'user' }, telaAcesa: true, telaCheia: true, cameraModo: false,
   timer: { metaS: 60 }, autoUpd: true
@@ -701,6 +713,7 @@ const Ear = {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { onState && onState('sem'); return false; }
     this.motor = 'chrome';
+    const gen = this.gen = (this.gen || 0) + 1;
     const mk = () => {
       const r = new SR(); r.lang = S.cfg.voz.lang; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
       const base = this.id; let maxI = -1;
@@ -716,7 +729,7 @@ const Ear = {
         else if (e.error === 'network') this.onState && this.onState('rede');
         else if (e.error === 'audio-capture') this.onState && this.onState('mic');
       };
-      r.onend = () => { this.id = base + maxI + 1 + 1; if (this.ativo) { setTimeout(() => { if (this.ativo) { try { this.rec = mk(); this.rec.start(); } catch (e) {} } }, 120); } else this.onState && this.onState('off'); };
+      r.onend = () => { if (gen !== this.gen) return; this.id = base + maxI + 1 + 1; if (this.ativo) { setTimeout(() => { if (this.ativo && gen === this.gen) { try { this.rec = mk(); this.rec.start(); } catch (e) {} } }, 120); } else this.onState && this.onState('off'); };
       r.onstart = () => this.onState && this.onState('on');
       return r;
     };
@@ -779,7 +792,7 @@ function construirTexto(html, cont) {
 }
 function abrirLeitor(id) {
   const r = S.roteiros.find(x => x.id === id); if (!r) return;
-  RD.on = true; RD.r = r; RD.rodando = false; RD.sess = null; RD.gravando = false;
+  RD.on = true; RD.r = r; RD.rodando = false; RD.sess = null; RD.gravando = false; RD.testeOk = false;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'rd';
   ov.innerHTML = `<video id="rdCam" class="hid" playsinline muted autoplay></video>
   <div id="rdBand"></div><div id="rdScroll"><div id="rdText"></div></div>
@@ -1067,6 +1080,45 @@ async function escolherMic() {
 
 /* ---------- tocar / pausar ---------- */
 let contando = false;
+/* frase de teste: confirma que a voz está funcionando antes de começar */
+function testeVoz() {
+  return new Promise(res => {
+    const fr = S.cfg.voz.frase || 'Teste, um, dois, três', alvo = norm(fr);
+    const ov = document.createElement('div'); ov.className = 'vtest';
+    ov.innerHTML = `<div class="cx"><h3>Teste do microfone · diga em voz alta:</h3><div class="fr">“${esc(fr)}”</div>
+      <div class="st" id="vtSt"><i></i><span>Ligando o microfone…</span></div>${APK ? '<div class="lv"><i id="vtLv"></i></div>' : ''}
+      <div class="small muted" id="vtOuvi">&nbsp;</div>
+      <div class="row"><button class="btn sm" id="vtPula">Pular teste</button><button class="btn sm" id="vtCanc">Cancelar</button></div></div>`;
+    $('#rd').appendChild(ov);
+    const st = (cls, t) => { const e = $('#vtSt', ov); if (!e) return; e.className = 'st ' + cls; e.innerHTML = (cls === 'ok' ? '✔ ' : '<i></i>') + `<span>${esc(t)}</span>`; };
+    let fim = false, tOut;
+    const acabar = v => { if (fim) return; fim = true; clearTimeout(tOut); Ear.stop(); window.__falaNivelTeste = null; ov.remove(); res(v); };
+    const semResposta = () => { if (fim) return; st('erro', 'Não ouvi nada. Fale mais perto do celular, ou confira internet e permissão do microfone.'); const r = $('.row', ov); r.innerHTML = '<button class="btn sm or" id="vtDe">Tentar de novo</button><button class="btn sm" id="vtPpm">Ler sem voz</button><button class="btn sm" id="vtCanc2">Cancelar</button>'; $('#vtDe', ov).onclick = () => { acabar('repetir'); }; $('#vtPpm', ov).onclick = () => acabar('ppm'); $('#vtCanc2', ov).onclick = () => acabar(false); };
+    window.__falaNivelTeste = v => { const l = $('#vtLv', ov); if (l) l.style.width = clamp((v + 2) * 9, 0, 100) + '%'; };
+    $('#vtPula', ov).onclick = () => acabar(true);
+    $('#vtCanc', ov).onclick = () => acabar(false);
+    tOut = setTimeout(semResposta, 12000);
+    const ok = Ear.start((id, txt) => {
+      if (fim) return;
+      $('#vtOuvi', ov).textContent = 'Ouvi: “' + txt + '”';
+      const ouvi = norm(txt); let hits = 0;
+      for (const a of alvo) if (ouvi.some(o => o === a || sim(o, a) >= SIM_OK)) hits++;
+      if (hits >= Math.max(1, Math.min(alvo.length, Math.ceil(alvo.length * 0.6)))) {
+        fim = true; clearTimeout(tOut); Ear.stop(); vib([30, 50, 30]);
+        st('ok', 'Microfone funcionando!');
+        const r = $('.row', ov); r.innerHTML = '<div class="muted">Pode ler: o texto vai acompanhar a sua voz. Começando em <b id="vtN">2</b>…</div>';
+        let n = 2; const iv = setInterval(() => { n--; const e = $('#vtN', ov); if (e) e.textContent = n; if (n <= 0) { clearInterval(iv); window.__falaNivelTeste = null; ov.remove(); res(true); } }, 1000);
+      } else st('on', 'Ouvindo… continue');
+    }, stt => {
+      if (fim) return;
+      if (stt === 'on') st('on', 'Ouvindo — diga a frase');
+      if (stt === 'negado') { st('erro', 'Sem permissão para o microfone. Libere nas configurações do celular.'); clearTimeout(tOut); semResposta(); st('erro', 'Sem permissão para o microfone.'); }
+      if (stt === 'rede') st('erro', 'Sem internet para reconhecer a voz.');
+      if (stt === 'mic') st('erro', 'Microfone ocupado por outro app.');
+    });
+    if (!ok) { st('erro', 'Reconhecimento de voz indisponível neste aparelho.'); semResposta(); }
+  });
+}
 async function tocar(comGravacao) {
   if (RD.rodando || contando) return;
   const c = S.cfg;
@@ -1074,7 +1126,17 @@ async function tocar(comGravacao) {
   if (c.modo !== 'voz' && RD.r && RD.words.length && curWi() >= RD.words.length - 1) setCursorWi(0);
   ativarMidia();
   if (comGravacao && !(await espacoOk())) return;
-  if (c.contagem) {
+  let testou = false;
+  if (c.modo === 'voz' && c.voz.teste && !RD.testeOk) {
+    contando = true;
+    let r = await testeVoz();
+    while (r === 'repetir' && RD.on) r = await testeVoz();
+    contando = false;
+    if (!RD.on || r === false) return;
+    if (r === 'ppm') { trocarModo('ppm'); return; }
+    RD.testeOk = true; testou = true;
+  }
+  if (c.contagem && !testou) {
     contando = true;
     const d = document.createElement('div'); d.className = 'count'; $('#rd').appendChild(d);
     for (let n = c.contagem; n > 0; n--) { d.textContent = n; vib(30); await new Promise(r => setTimeout(r, 1000)); if (!RD.on) { d.remove(); contando = false; return; } }
@@ -1087,7 +1149,7 @@ async function tocar(comGravacao) {
   if (comGravacao && !RD.gravando) await iniciarGravacao(true);
   else if (RD.sess && !RD.gravando && c.modo === 'voz' && c.voz.gravarAudio && !RD.sess.gravId) await iniciarGravacao(false);
   else if (RD.gravando && RD.mr && RD.mr.state === 'paused') { try { RD.mr.resume(); } catch (e) {} }
-  if (c.modo === 'voz') { RD.earOn = false; RD.ouvi = ''; Ear.start(onFala, onEarState); }
+  if (c.modo === 'voz') { RD.earOn = false; RD.ouvi = ''; Ear.start(onFala, onEarState); flash('🎙 Pode falar — o texto acompanha você', 2200); }
   renderRdUi();
 }
 function pausar() {
@@ -1119,7 +1181,7 @@ function pularFrase(dir) {
   if (S.cfg.modo === 'voz') { lidoAte = -2; $$('#rdText .w.lido').forEach(e => e.classList.remove('lido')); marcarLidos(); ALN.ctx = []; }
   flash(dir < 0 ? '↑ Frase anterior' : '↓ Próxima frase');
 }
-function flash(t) { const r = $('#rd'); if (!r) return toast(t); const d = document.createElement('div'); d.className = 'spenFlash'; d.textContent = t; r.appendChild(d); setTimeout(() => d.remove(), 900); }
+function flash(t, ms) { const r = $('#rd'); if (!r) return toast(t); const d = document.createElement('div'); d.className = 'spenFlash'; d.textContent = t; r.appendChild(d); setTimeout(() => d.remove(), ms || 900); }
 
 /* ---------- loop de rolagem ---------- */
 function loop(now) {
@@ -1188,12 +1250,13 @@ function atualizarOuvido(now) {
   if (now - (RD.falaT || 0) < 1500 && RD.ouvi) return earTxt('on fala', 'Ouvi: …' + RD.ouvi);
   earTxt('on', 'Ouvindo — pode falar');
 }
-window.__falaNivel = v => { const l = $('#rdLv'); if (l) l.style.width = clamp((v + 2) * 9, 0, 100) + '%'; };
+window.__falaNivel = v => { if (window.__falaNivelTeste) window.__falaNivelTeste(v); const l = $('#rdLv'); if (l) l.style.width = clamp((v + 2) * 9, 0, 100) + '%'; };
 function onEarState(st) {
   const now = performance.now();
   if (st === 'fala') { RD.falaT = now; RD.falouAlgo = true; RD.earOn = true; return; }
   if (st === 'on') { RD.earOn = true; RD.earErro = 0; atualizarOuvido(now); }
   if (st === 'off') { RD.earOn = false; }
+  if (st === 'negado' || st === 'rede' || st === 'mic') RD.testeOk = false;
   if (st === 'negado') { RD.earErro = now; earTxt('erro', 'Microfone sem permissão'); toast('Permita o microfone para o modo Voz'); pausar(); }
   if (st === 'rede') { RD.earErro = now; earTxt('erro', 'Sem internet para a voz'); toast('O reconhecimento do Chrome precisa de internet. Use Palavras por minuto ou o app instalado.', 4000); }
   if (st === 'mic') { RD.earErro = now; earTxt('erro', 'Microfone ocupado'); toast('O microfone está ocupado (talvez pela gravação). Veja Ajustes › Testar microfone.', 4500); }
@@ -1717,6 +1780,8 @@ function vAjustes() {
   <div class="sec">Voz</div>
   <div class="lst">
     ${liV('sensib', I.mic, 'Sensibilidade', 'Alta avança mais rápido; baixa exige mais palavras', { baixa: 'Baixa', media: 'Média', alta: 'Alta' }[c.voz.sensib])}
+    ${liSw('vozTeste', I.check, 'Frase de teste antes de ler', 'Confirma que a voz está funcionando', c.voz.teste)}
+    ${liV('frase', I.mic, 'Frase de teste', 'O que dizer no teste', '“' + esc(c.voz.frase) + '”')}
     ${liV('palavraErro', I.wave, 'Palavra de comando', 'Diga sozinha para marcar erro e recomeçar a frase', '“' + esc(c.voz.palavraErro) + '”')}
     ${liSw('gravarAudio', I.wave, 'Gravar áudio no modo Voz', 'Para transcrição, cortes e legenda', c.voz.gravarAudio)}
     ${liV('testeMic', I.mic, 'Testar microfone e voz', 'Inclui o teste com gravação ao mesmo tempo', '›')}
@@ -1745,7 +1810,7 @@ function vAjustes() {
 bind.ajustes = () => {
   const c = S.cfg;
   nomeMic().then(n => { const e = $('#ajMic'); if (e) e.textContent = n; });
-  $$('[data-sw]').forEach(li => li.onclick = () => { const k = li.dataset.sw; if (k === 'gravarAudio') c.voz.gravarAudio = !c.voz.gravarAudio; else c[k] = !c[k]; save(); render(); });
+  $$('[data-sw]').forEach(li => li.onclick = () => { const k = li.dataset.sw; if (k === 'gravarAudio') c.voz.gravarAudio = !c.voz.gravarAudio; else if (k === 'vozTeste') c.voz.teste = !c.voz.teste; else c[k] = !c[k]; save(); render(); });
   $$('[data-v]').forEach(li => li.onclick = () => {
     const k = li.dataset.v;
     if (k === 'fonte') ask('Tamanho da fonte (18 a 120)', c.fonte, v => { c.fonte = clamp(+v || 42, 18, 120); save(); render(); }, 'number');
@@ -1755,6 +1820,7 @@ bind.ajustes = () => {
     if (k === 'sensib') menu([['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']].map(([m, t]) => ({ t, f: () => { c.voz.sensib = m; save(); render(); } })));
     if (k === 'palavraErro') ask('Palavra de comando (uma palavra que você não usa nos vídeos)', c.voz.palavraErro, v => { const n = norm(v); if (n.length !== 1) return toast('Use uma palavra só'); c.voz.palavraErro = v.trim(); save(); render(); });
     if (k === 'testeMic') testeMic();
+    if (k === 'frase') ask('Frase de teste (curta, 3 a 6 palavras)', c.voz.frase, v => { if (norm(v).length < 2) return toast('Use pelo menos 2 palavras'); c.voz.frase = v; save(); render(); });
     if (k === 'res') { c.cam.res = c.cam.res === '1080' ? '720' : '1080'; save(); render(); }
     if (k === 'lado') { c.cam.lado = c.cam.lado === 'user' ? 'environment' : 'user'; save(); render(); }
     if (k === 'micSel') escolherMic().then(() => render());
@@ -1765,7 +1831,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
