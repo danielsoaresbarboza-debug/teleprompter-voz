@@ -42,8 +42,8 @@ import org.json.JSONObject;
 /** Ponto · teleprompter. WebView que abre o site do GitHub Pages (atualiza sozinho) + partes nativas:
  *  voz (SpeechRecognizer), S Pen (Air actions → teclas F1..F7), câmera/microfone, tela inteira, salvar na galeria. */
 public class MainActivity extends Activity {
-  static final String HOME = "https://danielsquartel-prog.github.io/teleprompter-voz/";
-  static final String HOST = "danielsquartel-prog.github.io";
+  static final String HOME = "https://danielsoaresbarboza-debug.github.io/teleprompter-voz/";
+  static final String HOST = "danielsoaresbarboza-debug.github.io";
   static final String PATH = "/teleprompter-voz";
   WebView web;
   ValueCallback<Uri[]> fileCb;
