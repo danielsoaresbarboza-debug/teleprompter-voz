@@ -89,8 +89,8 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 #ed .top input{background:transparent;border:0;text-align:center;font-weight:600;padding:2px;font-size:16px}
 #edBody{flex:1;overflow:auto;padding:14px 14px 140px;outline:0;font-size:var(--edfs,22px);line-height:1.35;white-space:pre-wrap;word-wrap:break-word}
 #edBody p,#edBody div{margin:0 0 .6em}
-#edBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--kb,0px) + var(--safeB));display:flex;gap:2px;background:#161616;border:2px solid #333;border-radius:40px;padding:6px 10px;z-index:25}
-#edBar button{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-weight:700;font-size:19px}
+#edBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--kb,0px) + var(--safeB));display:flex;gap:0;max-width:96vw;overflow-x:auto;scrollbar-width:none;background:#161616;border:2px solid #333;border-radius:40px;padding:6px 10px;z-index:25}
+#edBar button{width:38px;height:42px;flex:none;display:grid;place-items:center;border-radius:50%;font-weight:700;font-size:19px}
 #edBar button:active{background:#333}
 /* leitor */
 #rd{background:#000}
@@ -106,6 +106,21 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 #rdText .w{transition:color .25s}
 #rdText .w.lido{color:#ffffff70}
 #rdText .w.cena,#rdText .cena{color:var(--or)}
+#rdText .w.pz{color:var(--or);font-weight:800;padding:0 .08em}
+#rdText .w.pz.lido{color:#ff8a0080}
+.adj{display:flex;flex-direction:column;gap:2px;padding:2px 8px 6px;border-bottom:1px solid #333;margin-bottom:4px}
+.adj label{display:flex;align-items:center;gap:10px;font-size:13px;color:#ccc}
+.adj label>span:first-child{width:54px;flex:none}
+.adj label>b{width:44px;text-align:right;color:var(--or);font-weight:600;flex:none;font-size:13px}
+.adj input[type=range]{flex:1;height:30px}
+.micln{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;color:#aaa;padding:2px 0 6px}
+.micln i{width:9px;height:9px;border-radius:50%;background:#777}
+.ear b.lv{width:46px;height:6px;background:#333;border-radius:3px;overflow:hidden;flex:none}
+.ear b.lv i{display:block;height:100%;width:0;background:var(--grn);border-radius:0;animation:none;box-shadow:none}
+.ear span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.ear.liga i{background:var(--yel)}
+.ear.erro i{background:var(--red)}
+.ear.erro span{color:#ff9b9b}
 #rdText.alc{text-align:center}#rdText.alr{text-align:right}#rdText.alj{text-align:justify}
 #rdCue{position:absolute;left:2px;width:0;height:0;border-top:14px solid transparent;border-bottom:14px solid transparent;border-left:18px solid var(--or);pointer-events:none;z-index:3}
 #rdCueLine{position:absolute;left:0;right:0;height:2px;background:#ff8a0040;pointer-events:none;z-index:3}
@@ -199,7 +214,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.1.0';
+const APP_V = '1.2.0';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -258,7 +273,7 @@ const I = {
    ESTADO
    ========================================================= */
 const CFG0 = {
-  fonte: 42, alinh: 'esq', margem: 5, cue: 0.30, mostrarCue: false, faixa: false, faixaLinhas: 3,
+  fonte: 42, alinh: 'esq', margem: 5, cue: 0.30, mostrarCue: false, faixa: false, faixaLinhas: 3, pausa1: 0.6, pausa2: 1.5, reguas: true,
   espelhoH: false, espelhoV: false, contagem: 0, tempoRestante: false,
   modo: 'voz', pxSeg: 60, tempoTotalS: 60, ppm: 150,
   voz: { lang: 'pt-BR', sensib: 'media', mic: 'default', palavraErro: 'erro', gravarAudio: true },
@@ -627,7 +642,7 @@ function abrirEditor(id, novo) {
     <div id="edBody" contenteditable="true" spellcheck="true">${r.html}</div>
     <div id="edBar">
       <button data-c="bold">B</button><button data-c="italic" style="font-style:italic;font-family:serif">I</button><button data-c="underline" style="text-decoration:underline">U</button>
-      <button data-c="insertUnorderedList">${I.list}</button><button data-c="hl">${I.hl}</button><button data-c="cena" style="font-size:20px">[ ]</button><button data-c="fs" style="font-size:16px">aA</button><button data-c="ler" style="color:var(--or)">${I.play}</button>
+      <button data-c="insertUnorderedList">${I.list}</button><button data-c="hl">${I.hl}</button><button data-c="cena" style="font-size:20px">[ ]</button><button data-c="p1" style="color:var(--or);font-size:22px" title="Respiro curto">/</button><button data-c="p2" style="color:var(--or);font-size:20px;letter-spacing:-3px" title="Pausa longa">//</button><button data-c="fs" style="font-size:16px">aA</button><button data-c="ler" style="color:var(--or)">${I.play}</button>
     </div>`;
   document.body.appendChild(ov);
   const body = $('#edBody'); body.style.setProperty('--edfs', ED.fs + 'px');
@@ -654,6 +669,7 @@ function abrirEditor(id, novo) {
       document.execCommand('insertText', false, '[' + txt + ']');
       if (!txt) { try { sel.modify('move', 'backward', 'character'); } catch (e) {} }
     }
+    else if (c === 'p1' || c === 'p2') { document.execCommand('insertText', false, c === 'p1' ? ' / ' : ' // '); }
     else if (c === 'fs') { ED.fs = ED.fs >= 34 ? 16 : ED.fs + 6; body.style.setProperty('--edfs', ED.fs + 'px'); }
     else if (c === 'ler') { guardar(); fechar(); abrirLeitor(r.id); return; }
     else document.execCommand(c, false, null);
@@ -735,9 +751,15 @@ function construirTexto(html, cont) {
     if (!blocks.has(blk)) { blocks.add(blk); pIdx++; paras.push({ wi: words.length, nw: NW.length }); }
     const cena = !!tn.parentElement.closest('.cena');
     const frag = document.createDocumentFragment();
-    for (const tok of tn.nodeValue.split(/(\s+)/)) {
+    const txt = cena ? tn.nodeValue : tn.nodeValue.replace(/(?<![\d:\/])(\/\/?)(?![\d\/])/g, ' $1 ');
+    for (const tok of txt.split(/(\s+)/)) {
       if (!tok) continue;
       if (/^\s+$/.test(tok)) { frag.appendChild(document.createTextNode(tok)); continue; }
+      if (!cena && (tok === '/' || tok === '//')) {
+        const sp = document.createElement('span'); sp.className = 'w pz pz' + tok.length; sp.textContent = tok; sp.dataset.i = words.length;
+        words.push({ el: sp, t: tok, p: pIdx, pz: tok.length, nw0: NW.length, nwN: 0 });
+        frag.appendChild(sp); continue;
+      }
       const sp = document.createElement('span'); sp.className = 'w' + (cena ? ' cena' : ''); sp.textContent = tok;
       const wi = words.length; sp.dataset.i = wi;
       const ns = cena ? [] : norm(tok);
@@ -767,6 +789,10 @@ function abrirLeitor(id) {
   document.body.appendChild(ov);
   const built = construirTexto(r.html, $('#rdText'));
   Object.assign(RD, built);
+  // pausas: antes de qual palavra falada (modo palavras/min) e em que linha (modos por pixel)
+  RD.pzNW = {}; RD.pzList = [];
+  RD.words.forEach((w, i) => { if (w.pz) { const d = w.pz === 1 ? S.cfg.pausa1 : S.cfg.pausa2; RD.pzNW[w.nw0] = (RD.pzNW[w.nw0] || 0) + d; RD.pzList.push({ wi: i, d }); } });
+  RD.hold = 0; RD.lastK = 0; RD.pzIdx = 0;
   RD.cur = 0; RD.vcur = 0; RD.maxCur = 0; RD.tReach = []; RD.wpos = 0;
   aplicarVisual();
   // posição salva
@@ -840,7 +866,7 @@ function alvoScroll() {
 function setCursorWi(wi, fromUser) {
   // primeiro índice NW na palavra wi (ou a próxima falável)
   let k = 0; for (let i = wi; i < RD.words.length; i++) { if (RD.words[i].nwN) { k = RD.words[i].nw0; break; } k = RD.NW.length; }
-  RD.cur = k; RD.vcur = k; RD.wpos = k;
+  RD.cur = k; RD.vcur = k; RD.wpos = k; RD.lastK = k; RD.hold = 0; RD.pzReset = true;
   if (S.cfg.modo !== 'voz') { RD.pos = alvoScrollWi(wi); }
   marcarLidos();
 }
@@ -902,11 +928,17 @@ function renderRdUi() {
   const regua = (c.modo === 'fixa' || c.modo === 'ppm') ? `<div class="speedRow">${I.walk}<input type="range" id="rdSpd" min="${c.modo === 'ppm' ? 60 : 10}" max="${c.modo === 'ppm' ? 260 : 300}" step="${c.modo === 'ppm' ? 5 : 5}" value="${c.modo === 'ppm' ? c.ppm : c.pxSeg}">${I.run}</div>` : '';
   if (RD.rodando) {
     ui.innerHTML = `<div class="runBar"><button class="sq" id="rdPrev">${I.prev}</button>
-      <div class="mid">${c.modo === 'voz' ? `<div class="ear" id="rdEar"><i></i><span>Ouvindo…</span></div>` : `${I.walk}<input type="range" id="rdSpd" style="flex:1" min="${c.modo === 'ppm' ? 60 : c.modo === 'tempo' ? 10 : 10}" max="${c.modo === 'ppm' ? 260 : 300}" value="${c.modo === 'ppm' ? c.ppm : c.pxSeg}" ${c.modo === 'tempo' ? 'disabled' : ''}>${I.run}`}</div>
+      <div class="mid">${c.modo === 'voz' ? `<div class="ear liga" id="rdEar"><i></i><span>Ligando o microfone…</span>${APK ? '<b class="lv"><i id="rdLv"></i></b>' : ''}</div>` : `${I.walk}<input type="range" id="rdSpd" style="flex:1" min="${c.modo === 'ppm' ? 60 : c.modo === 'tempo' ? 10 : 10}" max="${c.modo === 'ppm' ? 260 : 300}" value="${c.modo === 'ppm' ? c.ppm : c.pxSeg}" ${c.modo === 'tempo' ? 'disabled' : ''}>${I.run}`}</div>
       <button class="sq" id="rdPause">${I.pause}</button></div>`;
   } else {
     const temSess = !!RD.sess;
-    ui.innerHTML = `${chip}<div class="rdPanel">${regua}
+    const lin = c.faixa ? c.faixaLinhas : 0;
+    const adj = c.reguas ? `<div class="adj">
+      <label><span>Letra</span><input type="range" id="ajFs" min="18" max="120" value="${c.fonte}"><b id="ajFsV">${c.fonte}</b></label>
+      <label><span>Linhas</span><input type="range" id="ajLn" min="0" max="8" value="${lin}"><b id="ajLnV">${lin || 'tudo'}</b></label>
+      <label><span>Altura</span><input type="range" id="ajCue" min="5" max="70" value="${Math.round(c.cue * 100)}"><b id="ajCueV">${Math.round(c.cue * 100)}%</b></label></div>` : '';
+    const micln = c.modo === 'voz' ? `<div class="micln"><i></i>${Ear.disponivel() ? 'Microfone desligado. Toque ▶ e fale: ele liga sozinho.' : 'Voz indisponível aqui. Use Palavras/min.'}</div>` : '';
+    ui.innerHTML = `${chip}<div class="rdPanel">${adj}${regua}${micln}
       <div class="modes">${MODOS.map(([k, t]) => `<button data-m="${k}" class="${c.modo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="ctl"><div class="grp"><button class="cb" id="rdEdit">${I.pen}</button><button class="cb" id="rdTT">${I.tt}</button></div>
       <div class="grp"><button class="cb big" id="rdPrev">${I.prev}</button><button class="cb big" id="rdPlay">${I.play}</button><button class="cb big" id="rdNext">${I.next}</button></div>
@@ -915,6 +947,10 @@ function renderRdUi() {
       </div>`;
     $$('[data-m]', ui).forEach(b => b.onclick = () => { trocarModo(b.dataset.m); });
     const on = $('.modes .on', ui); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const liga = (id, fn) => { const r = $(id, ui); if (!r) return; setRangeFill(r); r.oninput = () => { setRangeFill(r); fn(+r.value); reaplicarMantendo(); save(); }; };
+    liga('#ajFs', v => { c.fonte = v; $('#ajFsV').textContent = v; });
+    liga('#ajLn', v => { c.faixa = v > 0; if (v > 0) { c.faixaLinhas = v; if (c.cue > 0.2 && !RD.cueMexido) { c.cue = 0.12; const q = $('#ajCue'); q.value = 12; setRangeFill(q); $('#ajCueV').textContent = '12%'; } } $('#ajLnV').textContent = v || 'tudo'; });
+    liga('#ajCue', v => { c.cue = v / 100; RD.cueMexido = true; $('#ajCueV').textContent = v + '%'; });
     const pn = $('.rdPanel', ui); if (pn) $('#rd').style.setProperty('--panelH', pn.offsetHeight + 'px');
     $('#rdEdit').onclick = () => { const id = RD.r.id; sairLeitor(true); abrirEditor(id); };
     $('#rdTT').onclick = popTexto;
@@ -978,6 +1014,7 @@ async function configRapidas() {
       ${liSw('espelhoH', I.mirH, 'Espelhar texto horizontalmente', 'Para teleprompter com vidro', c.espelhoH)}
       ${liSw('espelhoV', I.mirV, 'Espelhar texto verticalmente', 'Inverte de cima para baixo', c.espelhoV)}
       ${liSw('mostrarCue', I.cue, 'Mostrar indicador de cue', 'Marca a linha de leitura', c.mostrarCue)}
+      ${liSw('reguas', I.tt, 'Réguas de ajuste na tela', 'Letra, linhas e altura sempre à mão', c.reguas)}
       ${liSw('faixa', I.frame, 'Modo faixa', 'Mostra só algumas linhas perto da câmera', c.faixa)}
       ${liV('faixaLinhas', I.frame, 'Linhas na faixa', 'Quantas linhas aparecem', c.faixaLinhas)}
       ${liSw('tempoRestante', I.clock, 'Tempo restante', 'Mostra quanto falta', c.tempoRestante)}
@@ -999,7 +1036,7 @@ async function configRapidas() {
     if (k === 'gravarAudio') c.voz.gravarAudio = !c.voz.gravarAudio; else c[k] = !c[k];
     if (k === 'faixa' && c.faixa && c.cue > 0.2) c.cue = 0.12;
     li.querySelector('.sw').classList.toggle('on', k === 'gravarAudio' ? c.voz.gravarAudio : c[k]);
-    reaplicarMantendo(); save();
+    reaplicarMantendo(); save(); if (k === 'reguas') renderRdUi();
   });
   $$('[data-v]', sh).forEach(li => li.onclick = async () => {
     const k = li.dataset.v;
@@ -1045,7 +1082,7 @@ async function tocar(comGravacao) {
   if (comGravacao && !RD.gravando) await iniciarGravacao(true);
   else if (RD.sess && !RD.gravando && c.modo === 'voz' && c.voz.gravarAudio && !RD.sess.gravId) await iniciarGravacao(false);
   else if (RD.gravando && RD.mr && RD.mr.state === 'paused') { try { RD.mr.resume(); } catch (e) {} }
-  if (c.modo === 'voz') Ear.start(onFala, onEarState);
+  if (c.modo === 'voz') { RD.earOn = false; RD.ouvi = ''; Ear.start(onFala, onEarState); }
   renderRdUi();
 }
 function pausar() {
@@ -1078,16 +1115,27 @@ function loop(now) {
     const maxS = sc.scrollHeight - sc.clientHeight;
     if (c.modo === 'voz') {
       // avanço suave previsto: enquanto fala, anda no ritmo dele até +3 palavras do confirmado
-      if (RD.rodando && now - RD.falaT < 1200 && RD.vcur < RD.cur + 3 && RD.ritmoWps) RD.vcur = Math.min(RD.cur + 3, RD.vcur + RD.ritmoWps * dt * 0.8);
+      const adi = c.faixa ? 0 : 2; // na faixa não adianta: o olho fica na linha certa
+      if (RD.rodando && adi && now - RD.falaT < 1200 && RD.vcur < RD.cur + adi && RD.ritmoWps) RD.vcur = Math.min(RD.cur + adi, RD.vcur + RD.ritmoWps * dt * 0.8);
+      if (RD.vcur > RD.cur + adi) RD.vcur = RD.cur + adi;
       if (RD.vcur < RD.cur) RD.vcur = RD.cur;
       const alvo = alvoScroll();
       RD.pos += (alvo - RD.pos) * Math.min(1, dt * 5);
       if (RD.rodando && now - RD.falaT < 1500 && now - RD.perdidoT > 8000) { RD.perdidoT = now; toast('Perdi você — toque no texto onde está', 3000); }
+    } else if (RD.rodando && RD.hold > 0) {
+      RD.hold -= dt; // pausa / ou //
     } else if (RD.rodando) {
+      if (RD.pzReset) { RD.pzReset = false; const y = RD.pos + cueY(); RD.pzIdx = RD.pzList.findIndex(m => RD.tops[m.wi] + RD.lineH * 0.8 > y); if (RD.pzIdx < 0) RD.pzIdx = RD.pzList.length; }
       if (c.modo === 'fixa') RD.pos += c.pxSeg * dt;
-      else if (c.modo === 'tempo') { const total = RD.tops[RD.tops.length - 1] - RD.tops[0] + RD.lineH; RD.pos += total / Math.max(5, c.tempoTotalS) * dt; }
-      else if (c.modo === 'ppm') {
+      else if (c.modo === 'tempo') { const total = RD.tops[RD.tops.length - 1] - RD.tops[0] + RD.lineH; const pz = RD.pzList.reduce((a, m) => a + m.d, 0); RD.pos += total / Math.max(5, c.tempoTotalS - pz) * dt; }
+      if (c.modo === 'fixa' || c.modo === 'tempo') {
+        const m = RD.pzList[RD.pzIdx];
+        if (m && RD.pos + cueY() >= RD.tops[m.wi] + RD.lineH * 0.8) { RD.hold = m.d; RD.pzIdx++; }
+      }
+      if (c.modo === 'ppm') {
         RD.wpos += c.ppm / 60 * dt;
+        const kk = Math.floor(RD.wpos);
+        if (kk > RD.lastK) { for (let j = RD.lastK + 1; j <= kk; j++) if (RD.pzNW[j]) { RD.hold = RD.pzNW[j]; RD.wpos = j; break; } RD.lastK = Math.floor(RD.wpos); }
         const k = Math.floor(RD.wpos), fr = RD.wpos - k;
         if (k >= RD.NW.length) { RD.pos = maxS; }
         else { const a = RD.tops[RD.NW[k].wi], b = k + 1 < RD.NW.length ? RD.tops[RD.NW[k + 1].wi] : a; const alvo = a + (b - a) * fr - cueY(); RD.pos += (alvo - RD.pos) * Math.min(1, dt * 4); }
@@ -1096,7 +1144,8 @@ function loop(now) {
     }
     RD.pos = clamp(RD.pos, 0, Math.max(0, maxS));
     if (Math.abs(sc.scrollTop - RD.pos) > 0.5) sc.scrollTop = RD.pos;
-  } else if (RD.userScroll) RD.pos = sc.scrollTop;
+  } else if (RD.userScroll) { RD.pos = sc.scrollTop; RD.pzReset = true; }
+  if (c.modo === 'voz' && RD.rodando && now - (RD.earT || 0) > 300) { RD.earT = now; atualizarOuvido(now); }
   // tempo restante
   if (c.tempoRestante && (now - (RD.remT || 0) > 500)) { RD.remT = now; $('#rdRemain').textContent = 'Faltam ' + fmtT(tempoRestante()); }
   if (RD.gravando && now - (RD.recT || 0) > 500) { RD.recT = now; const s = $('#rdRec span'); if (s) s.textContent = fmtT(sessTempo()); }
@@ -1116,20 +1165,31 @@ function fimDoTexto() { if (!RD.rodando) return; pausar(); toast(RD.sess ? 'Fim 
    ALINHAMENTO FALA ↔ TEXTO
    ========================================================= */
 const ALN = { res: {}, ctx: [] };
+/* estado do microfone sempre claro: ligando · ouvindo · ouvi: … · erro */
+function earTxt(cls, t) { const e = $('#rdEar'); if (!e) return; e.className = 'ear ' + cls; e.querySelector('span').textContent = t; }
+function atualizarOuvido(now) {
+  if (RD.earErro && now - RD.earErro < 4000) return;
+  if (!RD.earOn) return earTxt('liga', 'Ligando o microfone…');
+  if (now - (RD.falaT || 0) < 1500 && RD.ouvi) return earTxt('on fala', 'Ouvi: …' + RD.ouvi);
+  earTxt('on', 'Ouvindo — pode falar');
+}
+window.__falaNivel = v => { const l = $('#rdLv'); if (l) l.style.width = clamp((v + 2) * 9, 0, 100) + '%'; };
 function onEarState(st) {
-  const e = $('#rdEar');
-  if (st === 'fala') { RD.falaT = performance.now(); RD.falouAlgo = true; if (e) { e.className = 'ear on fala'; e.lastElementChild.textContent = 'Ouvindo…'; } return; }
-  if (st === 'on' && e) { e.className = 'ear on'; e.lastElementChild.textContent = 'Ouvindo…'; }
-  if (st === 'negado') { toast('Permita o microfone para o modo Voz'); pausar(); }
-  if (st === 'rede') { if (e) { e.className = 'ear'; e.lastElementChild.textContent = 'Sem internet para a voz'; } toast('O reconhecimento do Chrome precisa de internet. Use Palavras por minuto ou o app instalado.', 4000); }
-  if (st === 'mic') { toast('O microfone está ocupado (talvez pela gravação). Veja Ajustes › Testar microfone.', 4500); }
-  if (st === 'sem') toast('Reconhecimento de voz indisponível aqui');
+  const now = performance.now();
+  if (st === 'fala') { RD.falaT = now; RD.falouAlgo = true; RD.earOn = true; return; }
+  if (st === 'on') { RD.earOn = true; RD.earErro = 0; atualizarOuvido(now); }
+  if (st === 'off') { RD.earOn = false; }
+  if (st === 'negado') { RD.earErro = now; earTxt('erro', 'Microfone sem permissão'); toast('Permita o microfone para o modo Voz'); pausar(); }
+  if (st === 'rede') { RD.earErro = now; earTxt('erro', 'Sem internet para a voz'); toast('O reconhecimento do Chrome precisa de internet. Use Palavras por minuto ou o app instalado.', 4000); }
+  if (st === 'mic') { RD.earErro = now; earTxt('erro', 'Microfone ocupado'); toast('O microfone está ocupado (talvez pela gravação). Veja Ajustes › Testar microfone.', 4500); }
+  if (st === 'sem') { earTxt('erro', 'Voz indisponível'); toast('Reconhecimento de voz indisponível aqui'); }
 }
 function onFala(id, texto, final) {
   if (!RD.on || !RD.rodando || S.cfg.modo !== 'voz') return;
   const now = sessTempo();
   let r = ALN.res[id]; if (!r) { r = ALN.res[id] = { t0: Math.max(ALN.fimUlt || 0, now - 0.6), skip: 0, erroK: -1 }; }
   r.txt = texto;
+  RD.ouvi = texto.trim().split(/\s+/).slice(-4).join(' ');
   // quando cada palavra apareceu pela 1ª vez (tempo real de cada palavra, melhor que dividir igual)
   const nRaw = texto.trim() ? texto.trim().split(/\s+/).length : 0;
   r.hist = r.hist || []; while (r.hist.length < nRaw) r.hist.push(Math.max(r.t0, now - 0.35));
@@ -1390,14 +1450,14 @@ function roteiroFalado(sess, r) {
   const paras = []; let cur = null, lastA = -1, lastB = -1, curP = -1;
   const novoP = p => { cur = []; paras.push(cur); curP = p; };
   const emitA = wi => {
-    for (let x = lastA + 1; x < wi; x++) if (words[x].cena) { if (words[x].p !== curP) novoP(words[x].p); cur.push(words[x].t); }
+    for (let x = lastA + 1; x < wi; x++) if (words[x].cena || words[x].pz) { if (words[x].p !== curP) novoP(words[x].p); cur.push(words[x].t); }
     if (wi === lastA) return; lastA = wi; if (words[wi].p !== curP) novoP(words[wi].p); cur.push(words[wi].t);
   };
   // trecho antes do lido
   for (let x = 0; x < words.length && (cmp.NW[cmp.ini] ? x < cmp.NW[cmp.ini].wi : false); x++) emitA(x);
   for (const op of ops) {
     if (op.o === 'eq') { emitA(op.a.wi); lastB = op.b.wi; }
-    else if (op.o === 'del') { if (op.a.wi !== lastA) { for (let x = lastA + 1; x < op.a.wi; x++) if (words[x].cena) emitA(x); lastA = op.a.wi; if (words[op.a.wi].p !== curP) novoP(words[op.a.wi].p); } }
+    else if (op.o === 'del') { if (op.a.wi !== lastA) { for (let x = lastA + 1; x < op.a.wi; x++) if (words[x].cena || words[x].pz) emitA(x); lastA = op.a.wi; if (words[op.a.wi].p !== curP) novoP(words[op.a.wi].p); } }
     else { if (op.b.wi === lastB) continue; lastB = op.b.wi; if (!cur) novoP(0); cur.push(ws[op.b.wi].t); }
   }
   for (let x = lastA + 1; x < words.length; x++) emitA(x);
@@ -1632,6 +1692,8 @@ function vAjustes() {
     ${liV('fonte', I.tt, 'Tamanho da fonte', 'Padrão ao abrir', c.fonte)}
     ${liV('modo', I.play, 'Modo padrão', 'Como o texto rola', { voz: 'Voz', fixa: 'Velocidade fixa', tempo: 'Tempo total', ppm: 'Palavras/min' }[c.modo])}
     ${liV('ppm', I.walk, 'Palavras por minuto', 'Também usado no tempo estimado', c.ppm)}
+    ${liV('pausa1', I.clock, 'Respiro curto  /', 'Quanto o texto para numa barra', c.pausa1 + ' s')}
+    ${liV('pausa2', I.clock, 'Pausa longa  //', 'Quanto o texto para em duas barras', c.pausa2 + ' s')}
     ${liSw('telaCheia', I.full, 'Abrir a leitura em tela inteira', 'Esconde as barras do celular', c.telaCheia)}
     ${liSw('telaAcesa', I.phone, 'Manter a tela acesa', 'Durante a leitura', c.telaAcesa)}
   </div>
@@ -1671,6 +1733,7 @@ bind.ajustes = () => {
     const k = li.dataset.v;
     if (k === 'fonte') ask('Tamanho da fonte (18 a 120)', c.fonte, v => { c.fonte = clamp(+v || 42, 18, 120); save(); render(); }, 'number');
     if (k === 'modo') menu(MODOS.map(([m, t]) => ({ t, f: () => { c.modo = m; save(); render(); } })));
+    if (k === 'pausa1' || k === 'pausa2') ask(k === 'pausa1' ? 'Respiro curto / (segundos)' : 'Pausa longa // (segundos)', c[k], v => { c[k] = clamp(parseFloat(String(v).replace(',', '.')) || 0, 0, 10); save(); render(); });
     if (k === 'ppm') ask('Palavras por minuto', c.ppm, v => { c.ppm = clamp(+v || 150, 40, 400); save(); render(); }, 'number');
     if (k === 'sensib') menu([['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']].map(([m, t]) => ({ t, f: () => { c.voz.sensib = m; save(); render(); } })));
     if (k === 'palavraErro') ask('Palavra de comando (uma palavra que você não usa nos vídeos)', c.voz.palavraErro, v => { const n = norm(v); if (n.length !== 1) return toast('Use uma palavra só'); c.voz.palavraErro = v.trim(); save(); render(); });
@@ -1685,7 +1748,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;

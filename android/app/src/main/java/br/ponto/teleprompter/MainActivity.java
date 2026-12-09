@@ -136,7 +136,8 @@ public class MainActivity extends Activity {
     sr.setRecognitionListener(new RecognitionListener() {
       public void onReadyForSpeech(Bundle p) { js("window.__falaEstado&&__falaEstado('on')"); }
       public void onBeginningOfSpeech() {}
-      public void onRmsChanged(float v) {}
+      long rmsT = 0;
+      public void onRmsChanged(float v) { long t = System.currentTimeMillis(); if (t - rmsT > 120) { rmsT = t; js("window.__falaNivel&&__falaNivel(" + v + ")"); } }
       public void onBufferReceived(byte[] b) {}
       public void onEndOfSpeech() {}
       public void onEvent(int t, Bundle p) {}
