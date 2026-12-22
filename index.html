@@ -228,7 +228,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.4.0';
+const APP_V = '1.5.0';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -516,13 +516,14 @@ function vRoteiros() {
   let ls = S.roteiros.filter(r => R.pasta === null || r.pastaId === R.pasta);
   if (q) ls = S.roteiros.filter(r => semAcento((r.titulo + ' ' + textoPuro(r.html)).toLowerCase()).includes(q));
   ls.sort((a, b) => (b.editado || '').localeCompare(a.editado || ''));
+  if (R.pasta && !q) ls.sort((a, b) => (a.criado || '').localeCompare(b.criado || '')); // dentro de uma pasta: ordem da sequência (1, 2, 3…)
   const pastas = S.pastas.slice().sort((a, b) => a.nome.localeCompare(b.nome));
   return `<div class="top"><button class="ib" id="btBusca">${I.search}</button><h1>Roteiros</h1><button class="ib" id="btMais">${I.dots}</button></div>
   <div class="main">
     ${R.buscaOn ? `<input id="inBusca" placeholder="Buscar no título ou no texto" value="${esc(R.busca)}" style="margin-bottom:14px">` : ''}
     <h2>Pastas <button class="add" id="addPasta">+</button></h2>
     <div class="chips">${pastas.length ? `<button class="chip ${R.pasta === null ? 'on' : ''}" data-p="">Todos</button>` + pastas.map(p => `<button class="chip ${R.pasta === p.id ? 'on' : ''}" data-p="${p.id}">${esc(p.nome)}</button>`).join('') : '<span class="muted small">Você ainda não tem pastas. Toque no “+” para criar.</span>'}</div>
-    <h2>Roteiros <button class="add" id="addRot">+</button></h2>
+    <h2>Roteiros <button class="add" id="addRot">+</button><button class="btn sm" id="impRot" style="margin-left:auto;font-size:13px">Importar arquivo</button></h2>
     ${ls.length ? `<div class="grid">${ls.map(r => {
       const pv = textoPuro(r.html).replace(/\n+/g, '\n').trim().slice(0, 220);
       const n = contarPalavras(r.html);
@@ -533,6 +534,7 @@ function vRoteiros() {
 let lpT = 0;
 bind.roteiros = () => {
   $('#addRot').onclick = () => { const r = { id: uid(), pastaId: R.pasta, titulo: 'Novo roteiro', html: '<p><br></p>', criado: hoje(), editado: hoje(), pos: 0 }; S.roteiros.push(r); save(); abrirEditor(r.id, true); };
+  $('#impRot').onclick = importarTxt;
   $('#addPasta').onclick = () => ask('Nome da pasta', '', n => { if (!n) return; const p = { id: uid(), nome: n, editado: hoje() }; S.pastas.push(p); R.pasta = p.id; save(); render(); });
   $$('[data-p]').forEach(b => {
     b.onclick = () => { R.pasta = b.dataset.p || null; render(); };
@@ -592,13 +594,45 @@ async function colarNovo() {
   S.roteiros.push(r); save(); render(); toast('Roteiro criado');
 }
 function escolherArquivo(accept, cb) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
-function importarTxt() {
-  escolherArquivo('.txt,.md,text/plain,text/markdown', async f => {
-    let t = await f.text(); t = t.replace(/^---[\s\S]*?---\s*/, ''); // tira frontmatter
-    let html = txtParaHtml(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/<p>#+\s*(.*?)<\/p>/g, '<p><b>$1</b></p>');
-    const r = { id: uid(), pastaId: R.pasta, titulo: f.name.replace(/\.\w+$/, ''), html: sanitize(html), criado: hoje(), editado: hoje(), pos: 0 };
-    S.roteiros.push(r); save(); render(); toast('Roteiro importado');
+/* importa .txt/.md. Com seções "## " vira uma pasta com um roteiro por seção (ex.: sequência de stories).
+   "# Título" no topo dá o nome da pasta. Aceita vários arquivos de uma vez. */
+function mdParaHtml(t) {
+  return sanitize(txtParaHtml(t.trim()).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<i>$2</i>').replace(/<p>#+\s*(.*?)<\/p>/g, '<p><b>$1</b></p>'));
+}
+function importarTexto(nome, t) {
+  t = t.replace(/\r/g, '').replace(/^\uFEFF/, '').replace(/^---\n[\s\S]*?\n---\s*/, '');
+  const linhas = t.split('\n');
+  const secs = []; let tit = null, cur = null;
+  for (const l of linhas) {
+    const h2 = l.match(/^##\s+(.+)/), h1 = l.match(/^#\s+(.+)/);
+    if (h2) { cur = { titulo: h2[1].trim(), linhas: [] }; secs.push(cur); }
+    else if (h1 && !secs.length && tit === null) tit = h1[1].replace(/^pasta\s*:\s*/i, '').trim();
+    else if (cur) cur.linhas.push(l);
+    else (secs.pre = secs.pre || []).push(l);
+  }
+  const base = nome.replace(/\.\w+$/, '');
+  if (!secs.length) {
+    const r = { id: uid(), pastaId: R.pasta, titulo: tit || base, html: mdParaHtml(t.replace(/^#\s+.+\n?/, tit ? '' : '$&')), criado: hoje(), editado: hoje(), pos: 0 };
+    S.roteiros.push(r); return { n: 1 };
+  }
+  const p = { id: uid(), nome: tit || base, editado: hoje() }; S.pastas.push(p);
+  secs.forEach((sc, i) => {
+    const html = mdParaHtml(sc.linhas.join('\n'));
+    const ts = new Date(Date.now() + i).toISOString(); // mantém a ordem da sequência
+    S.roteiros.push({ id: uid(), pastaId: p.id, titulo: sc.titulo, html, criado: ts, editado: ts, pos: 0 });
   });
+  return { n: secs.length, pasta: p };
+}
+function importarTxt() {
+  const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.txt,.md,.markdown,text/plain,text/markdown';
+  i.onchange = async () => {
+    let tot = 0, ultPasta = null;
+    for (const f of i.files) { const r = importarTexto(f.name, await f.text()); tot += r.n; if (r.pasta) ultPasta = r.pasta; }
+    if (ultPasta) R.pasta = ultPasta.id;
+    save(true); render();
+    toast(ultPasta ? `${tot} roteiro(s) na pasta “${ultPasta.nome}”` : `${tot} roteiro(s) importado(s)`, 3000);
+  };
+  i.click();
 }
 function exportarBackup() {
   const b = { app: 'ponto', v: APP_V, em: hoje(), pastas: S.pastas, roteiros: S.roteiros, cfg: S.cfg };
@@ -1831,7 +1865,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
