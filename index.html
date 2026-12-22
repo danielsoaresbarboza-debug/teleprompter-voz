@@ -228,7 +228,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.5.1';
+const APP_V = '1.5.2';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -290,7 +290,7 @@ const CFG0 = {
   fonte: 42, alinh: 'esq', margem: 5, cue: 0.30, mostrarCue: false, faixa: false, faixaLinhas: 3, pausa1: 0.6, pausa2: 1.5, reguas: true,
   espelhoH: false, espelhoV: false, contagem: 0, tempoRestante: false,
   modo: 'voz', pxSeg: 60, tempoTotalS: 60, ppm: 150,
-  voz: { lang: 'pt-BR', sensib: 'media', mic: 'default', palavraErro: 'erro', gravarAudio: true, teste: true, frase: 'Teste, um, dois, três' },
+  voz: { lang: 'pt-BR', sensib: 'media', mic: 'default', palavraErro: 'erro', gravarAudio: false, teste: true, frase: 'Teste, um, dois, três' },
   spen: { click: 'pausar', double_click: 'erro', swipe_left: 'parAnt', swipe_right: 'parProx', swipe_up: 'fraProx', swipe_down: 'fraAnt', circle_cw: 'gravar' },
   cam: { res: '1080', lado: 'user' }, telaAcesa: true, telaCheia: true, cameraModo: false,
   timer: { metaS: 60 }, autoUpd: true
@@ -308,6 +308,8 @@ function load() {
   S.cfg = Object.assign({}, CFG0, S.cfg || {});
   S.cfg.voz = Object.assign({}, CFG0.voz, S.cfg.voz || {});
   S.cfg.spen = Object.assign({}, CFG0.spen, S.cfg.spen || {});
+  // 1.5.2: gravar áudio junto com a voz trava o reconhecimento no Android → desligado para todos
+  if (!S.cfg.audV152) { S.cfg.voz.gravarAudio = false; S.cfg.audV152 = true; }
   // 1.3: S Pen para cima/baixo passa a andar por frase (quem estava no padrão antigo)
   if (!S.cfg.spenV13) { if (S.cfg.spen.swipe_up === 'fonteMais') S.cfg.spen.swipe_up = 'fraProx'; if (S.cfg.spen.swipe_down === 'fonteMenos') S.cfg.spen.swipe_down = 'fraAnt'; S.cfg.spenV13 = true; }
   S.cfg.cam = Object.assign({}, CFG0.cam, S.cfg.cam || {});
@@ -1010,7 +1012,17 @@ function renderRdUi() {
     $('#rdPlay').onclick = () => tocar();
     $('#rdNext').onclick = () => pularPar(1);
     if ($('#rdMic')) $('#rdMic').onclick = () => { if (c.modo !== 'voz') trocarModo('voz'); else toast(Ear.disponivel() ? 'Modo Voz ligado: toque ▶ e fale' : 'Reconhecimento de voz indisponível aqui'); };
-    if ($('#rdRecBt')) $('#rdRecBt').onclick = () => { if (RD.gravando) { pararGravacao(); pausar(); } else tocar(true); };
+    if ($('#rdRecBt')) $('#rdRecBt').onclick = () => {
+      if (RD.gravando) { pararGravacao(); pausar(); return; }
+      if (c.modo !== 'voz') return tocar(true);
+      const sh = sheet(`<h3>Gravar vídeo com o modo Voz?</h3><p class="muted small">No Android, gravar pelo app ocupa o microfone e a voz para de acompanhar o texto. Escolha:</p>
+        <button class="btn or" id="gvPpm">Gravar com Palavras/min (recomendado)</button>
+        <button class="btn" id="gvFix" style="margin-top:10px">Gravar com Velocidade fixa</button>
+        <button class="btn" id="gvMes" style="margin-top:10px">Gravar mesmo assim</button>
+        <p class="small muted" style="margin-top:12px">Outra opção: grave com a câmera do celular e use o Ponto só para ler (modo Voz funciona normal).</p>`);
+      const go = m => { sh.parentElement.remove(); if (m) trocarModo(m); tocar(true); };
+      $('#gvPpm', sh).onclick = () => go('ppm'); $('#gvFix', sh).onclick = () => go('fixa'); $('#gvMes', sh).onclick = () => go(null);
+    };
     if ($('#rdFim')) $('#rdFim').onclick = concluirSessao;
     const ch = $('#rdChip'); if (ch) ch.onclick = editarChip;
   }
@@ -1070,7 +1082,7 @@ async function configRapidas() {
       ${liSw('faixa', I.frame, 'Modo faixa', 'Mostra só algumas linhas perto da câmera', c.faixa)}
       ${liV('faixaLinhas', I.frame, 'Linhas na faixa', 'Quantas linhas aparecem', c.faixaLinhas)}
       ${liSw('tempoRestante', I.clock, 'Tempo restante', 'Mostra quanto falta', c.tempoRestante)}
-      ${liSw('gravarAudio', I.wave, 'Gravar áudio no modo Voz', 'Para a transcrição e a legenda', c.voz.gravarAudio)}
+      ${liSw('gravarAudio', I.wave, 'Gravar áudio no modo Voz', 'Deixe desligado no Android (trava a voz)', c.voz.gravarAudio)}
       ${liV('mic', I.mic, 'Microfone', 'Usado na gravação', '<span id="qMic">Padrão</span>')}
       ${liV('spen', I.spen, 'S Pen e controles', 'Botão da S Pen, teclado e controle Bluetooth', '›')}
       ${liV('full', I.gear, 'Abrir Ajustes', 'Todas as configurações', '›')}
@@ -1178,7 +1190,7 @@ async function tocar(comGravacao) {
   }
   RD.rodando = true; RD.last = performance.now(); RD.perdidoT = performance.now();
   telaAcesa(true);
-  if (!RD.sess && (comGravacao || (c.modo === 'voz' && c.voz.gravarAudio))) iniciarSessao();
+  if (!RD.sess && (comGravacao || c.modo === 'voz')) iniciarSessao();
   if (RD.sess) retomarSessao();
   if (comGravacao && !RD.gravando) await iniciarGravacao(true);
   else if (RD.sess && !RD.gravando && c.modo === 'voz' && c.voz.gravarAudio && !RD.sess.gravId) await iniciarGravacao(false);
@@ -1848,7 +1860,7 @@ function vAjustes() {
     ${liSw('vozTeste', I.check, 'Frase de teste antes de ler', 'Confirma que a voz está funcionando', c.voz.teste)}
     ${liV('frase', I.mic, 'Frase de teste', 'O que dizer no teste', '“' + esc(c.voz.frase) + '”')}
     ${liV('palavraErro', I.wave, 'Palavra de comando', 'Diga sozinha para marcar erro e recomeçar a frase', '“' + esc(c.voz.palavraErro) + '”')}
-    ${liSw('gravarAudio', I.wave, 'Gravar áudio no modo Voz', 'Para transcrição, cortes e legenda', c.voz.gravarAudio)}
+    ${liSw('gravarAudio', I.wave, 'Gravar áudio no modo Voz', 'Desligado: no Android trava a voz. A transcrição funciona sem isso', c.voz.gravarAudio)}
     ${liV('testeMic', I.mic, 'Testar microfone e voz', 'Inclui o teste com gravação ao mesmo tempo', '›')}
   </div>
   <div class="sec">Câmera</div>
@@ -1896,7 +1908,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
