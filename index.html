@@ -110,7 +110,13 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 #rdText .w.cena,#rdText .cena{color:var(--or)}
 #rdText .w.pz{color:var(--or);font-weight:800;padding:0 .08em}
 #rdText .w.pz.lido{color:#ff8a0080}
-.adj{display:flex;flex-direction:column;gap:2px;padding:2px 8px 6px;border-bottom:1px solid #333;margin-bottom:4px}
+.adj{display:flex;gap:14px;padding:2px 6px 4px}
+.adj label{flex:1;min-width:0}
+.adj label>span:first-child{width:auto!important;font-weight:700;color:#ddd;font-size:15px}
+.adj label>b{width:auto!important;min-width:22px}
+#rd.faixa #rdText p{margin:0}
+#rdHandle{position:absolute;right:8px;width:40px;height:40px;border-radius:50%;border:2px solid var(--or);background:#000c;color:var(--or);display:none;place-items:center;z-index:5;font-size:20px;touch-action:none}
+#rd.faixa:not(.rod) #rdHandle{display:grid}
 .adj label{display:flex;align-items:center;gap:10px;font-size:13px;color:#ccc}
 .adj label>span:first-child{width:54px;flex:none}
 .adj label>b{width:44px;text-align:right;color:var(--or);font-weight:600;flex:none;font-size:13px}
@@ -133,11 +139,11 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 .pill{display:flex;align-items:center;gap:8px;background:var(--or);color:#111;border-radius:30px;padding:12px 18px;font-weight:500;white-space:nowrap}
 .pill svg{width:22px;height:22px}
 .rdPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safeB));width:min(96vw,560px);background:#1e1e1ee8;border:2px solid #333;border-radius:36px;padding:8px 10px 12px;z-index:6}
-.modes{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:4px 8px 8px;font-size:12.5px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.modes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 4px 8px;font-size:12px;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
 .modes::before,.modes::after{content:'';flex:1 0 0}
 .modes::-webkit-scrollbar{display:none}
-.modes button{color:#ccc}
-.modes button.on{color:var(--or);font-weight:600}
+.modes button{color:#bbb;padding:5px 10px;border-radius:14px;background:#2a2a2a}
+.modes button.on{color:#111;background:var(--or);font-weight:700}
 .ctl{display:flex;align-items:center;justify-content:space-between}
 .ctl .grp{display:flex;align-items:center;gap:6px}
 .cb{width:50px;height:50px;border-radius:50%;border:2px solid #3a3a3a;display:grid;place-items:center}
@@ -228,7 +234,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.6.0';
+const APP_V = '1.7.0';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -831,7 +837,7 @@ function abrirLeitor(id) {
   RD.on = true; RD.r = r; RD.rodando = false; RD.sess = null; RD.gravando = false; RD.testeOk = false; RD.conflito = false;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'rd';
   ov.innerHTML = `<video id="rdCam" class="hid" playsinline muted autoplay></video>
-  <div id="rdBand"></div><div id="rdScroll"><div id="rdText"></div></div>
+  <div id="rdBand"></div><div id="rdHandle" title="Arraste para subir ou descer a faixa">⇕</div><div id="rdScroll"><div id="rdText"></div></div>
   <div id="rdCueLine" class="hid"></div><div id="rdCue" class="hid"></div>
   <div class="rdTop"><button class="circ" id="rdBack" style="color:var(--or)">${I.back}</button>
     <div class="row" style="flex:0;gap:10px"><span id="rdRec" class="recDot hid"><i></i><span>0:00</span></span>
@@ -866,6 +872,11 @@ function abrirLeitor(id) {
   sc.addEventListener('click', e => { if (e.pointerType === 'mouse') { if (RD.rodando) pausar(); else tocar(); } });
   window.addEventListener('resize', onRdResize);
   aplicarCamera();
+  // arrastar a alça ⇕ sobe/desce a faixa
+  const hd = $('#rdHandle'); let arr = false;
+  hd.addEventListener('pointerdown', e => { arr = true; hd.setPointerCapture(e.pointerId); e.preventDefault(); });
+  hd.addEventListener('pointermove', e => { if (!arr) return; const h = $('#rdScroll').clientHeight; S.cfg.cue = clamp((e.clientY - 20) / h, 0, 0.7); RD.cueMexido = true; reaplicarMantendo(); });
+  hd.addEventListener('pointerup', () => { if (arr) { arr = false; save(); } });
   if (S.cfg.telaCheia) telaCheia(true);
   RD.raf = requestAnimationFrame(loop);
 }
@@ -889,6 +900,7 @@ function medir() {
   const fa = Math.max(0, cueY() - (S.cfg.cue < 0.02 ? 0 : RD.lineH * 0.15)), fb = cueY() + RD.lineH * (S.cfg.faixaLinhas + 0.1);
   const rd = $('#rd'); rd.style.setProperty('--fa', fa + 'px'); rd.style.setProperty('--fb', fb + 'px');
   const bd = $('#rdBand'); if (bd) { bd.style.top = fa + 'px'; bd.style.height = (fb - fa) + 'px'; }
+  const hd = $('#rdHandle'); if (hd) hd.style.top = Math.max(4, (fa + fb) / 2 - 20) + 'px';
   const cl = $('#rdCueLine'), ct = $('#rdCue'), y = cueY();
   cl.style.top = (y + RD.lineH * 0.55) + 'px'; ct.style.top = (y + RD.lineH * 0.55 - 14) + 'px';
 }
@@ -979,6 +991,7 @@ function renderRdUi() {
   const ui = $('#rdUi'); if (!ui) return;
   const c = S.cfg;
   $('#rdBack').parentElement.style.display = RD.rodando ? 'none' : '';
+  $('#rd').classList.toggle('rod', RD.rodando);
   const chip = c.modo === 'tempo' ? `<button class="chipV or" id="rdChip">${fmtMS(c.tempoTotalS)} ${I.pen}</button>` : c.modo === 'ppm' ? `<button class="chipV" id="rdChip">${c.ppm} ppm ${I.pen}</button>` : c.modo === 'fixa' ? `<button class="chipV" id="rdChip">${c.pxSeg} px/s ${I.pen}</button>` : '';
   const regua = (c.modo === 'fixa' || c.modo === 'ppm') ? `<div class="speedRow">${I.walk}<input type="range" id="rdSpd" min="${c.modo === 'ppm' ? 60 : 10}" max="${c.modo === 'ppm' ? 260 : 300}" step="${c.modo === 'ppm' ? 5 : 5}" value="${c.modo === 'ppm' ? c.ppm : c.pxSeg}">${I.run}</div>` : '';
   if (RD.rodando) {
@@ -989,23 +1002,20 @@ function renderRdUi() {
     const temSess = !!RD.sess;
     const lin = c.faixa ? c.faixaLinhas : 0;
     const adj = c.reguas ? `<div class="adj">
-      <label><span>Letra</span><input type="range" id="ajFs" min="18" max="120" value="${c.fonte}"><b id="ajFsV">${c.fonte}</b></label>
-      <label><span>Linhas</span><input type="range" id="ajLn" min="0" max="8" value="${lin}"><b id="ajLnV">${lin || 'tudo'}</b></label>
-      <label><span>Altura</span><input type="range" id="ajCue" min="0" max="70" value="${Math.round(c.cue * 100)}"><b id="ajCueV">${Math.round(c.cue * 100)}%</b></label></div>` : '';
-    const micln = c.modo === 'voz' ? `<div class="micln"><i></i>${Ear.disponivel() ? 'Microfone desligado. Toque ▶ e fale: ele liga sozinho.' : 'Voz indisponível aqui. Use Palavras/min.'}</div>` : '';
-    ui.innerHTML = `${chip}<div class="rdPanel">${adj}${regua}${micln}
+      <label title="Tamanho da letra"><span>Aa</span><input type="range" id="ajFs" min="18" max="120" value="${c.fonte}"><b id="ajFsV">${c.fonte}</b></label>
+      <label title="Linhas da faixa (0 = tela toda)"><span>☰</span><input type="range" id="ajLn" min="0" max="8" value="${lin}"><b id="ajLnV">${lin || '∞'}</b></label></div>` : '';
+    ui.innerHTML = `${chip}<div class="rdPanel">${adj}${regua}
       <div class="modes">${MODOS.map(([k, t]) => `<button data-m="${k}" class="${c.modo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="ctl"><div class="grp"><button class="cb" id="rdEdit">${I.pen}</button><button class="cb" id="rdTT">${I.tt}</button></div>
       <div class="grp"><button class="cb big" id="rdPrev">${I.prev}</button><button class="cb big" id="rdPlay">${I.play}</button><button class="cb big" id="rdNext">${I.next}</button></div>
-      <div class="grp">${c.cameraModo ? `<button class="cb rec ${RD.gravando ? 'on' : ''}" id="rdRecBt"><i></i></button>` : `<button class="cb" id="rdMic" style="${c.modo === 'voz' ? 'color:var(--grn)' : ''}">${I.mic}</button>`}<button class="cb" id="rdGear">${I.gear}</button></div></div>
+      <div class="grp">${c.cameraModo ? `<button class="cb rec ${RD.gravando ? 'on' : ''}" id="rdRecBt"><i></i></button>` : ''}<button class="cb" id="rdGear">${I.gear}</button></div></div>
       ${temSess ? `<button class="btn or" id="rdFim" style="margin-top:10px">${I.check} Concluir e ver transcrição</button>` : ''}
       </div>`;
     $$('[data-m]', ui).forEach(b => b.onclick = () => { trocarModo(b.dataset.m); });
     const on = $('.modes .on', ui); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     const liga = (id, fn) => { const r = $(id, ui); if (!r) return; setRangeFill(r); r.oninput = () => { setRangeFill(r); fn(+r.value); reaplicarMantendo(); save(); }; };
     liga('#ajFs', v => { c.fonte = v; $('#ajFsV').textContent = v; });
-    liga('#ajLn', v => { c.faixa = v > 0; if (v > 0) { c.faixaLinhas = v; if (c.cue > 0.2 && !RD.cueMexido) { c.cue = 0.12; const q = $('#ajCue'); q.value = 12; setRangeFill(q); $('#ajCueV').textContent = '12%'; } } $('#ajLnV').textContent = v || 'tudo'; });
-    liga('#ajCue', v => { c.cue = v / 100; RD.cueMexido = true; $('#ajCueV').textContent = v + '%'; });
+    liga('#ajLn', v => { c.faixa = v > 0; if (v > 0) { c.faixaLinhas = v; if (c.cue > 0.2 && !RD.cueMexido) c.cue = 0.05; } $('#ajLnV').textContent = v || '∞'; });
     const pn = $('.rdPanel', ui); if (pn) $('#rd').style.setProperty('--panelH', pn.offsetHeight + 'px');
     $('#rdEdit').onclick = () => { const id = RD.r.id; sairLeitor(true); abrirEditor(id); };
     $('#rdTT').onclick = popTexto;
@@ -1946,7 +1956,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.7.0', 'Tela de leitura mais limpa: só Letra (Aa) e Linhas (☰) no painel, modos em botões menores, sem o texto do microfone. A altura da faixa agora se ajusta arrastando a alça ⇕ ao lado da faixa. Na faixa, as linhas ficam sem espaço extra entre parágrafos.'], ['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
