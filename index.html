@@ -228,7 +228,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.5.0';
+const APP_V = '1.5.1';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -826,7 +826,7 @@ function construirTexto(html, cont) {
 }
 function abrirLeitor(id) {
   const r = S.roteiros.find(x => x.id === id); if (!r) return;
-  RD.on = true; RD.r = r; RD.rodando = false; RD.sess = null; RD.gravando = false; RD.testeOk = false;
+  RD.on = true; RD.r = r; RD.rodando = false; RD.sess = null; RD.gravando = false; RD.testeOk = false; RD.conflito = false;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'rd';
   ov.innerHTML = `<video id="rdCam" class="hid" playsinline muted autoplay></video>
   <div id="rdBand"></div><div id="rdScroll"><div id="rdText"></div></div>
@@ -1183,7 +1183,7 @@ async function tocar(comGravacao) {
   if (comGravacao && !RD.gravando) await iniciarGravacao(true);
   else if (RD.sess && !RD.gravando && c.modo === 'voz' && c.voz.gravarAudio && !RD.sess.gravId) await iniciarGravacao(false);
   else if (RD.gravando && RD.mr && RD.mr.state === 'paused') { try { RD.mr.resume(); } catch (e) {} }
-  if (c.modo === 'voz') { RD.earOn = false; RD.ouvi = ''; Ear.start(onFala, onEarState); flash('🎙 Pode falar — o texto acompanha você', 2200); }
+  if (c.modo === 'voz') { RD.earOn = false; RD.ouvi = ''; RD.vozIni = performance.now(); RD.recebeu = false; Ear.start(onFala, onEarState); flash('🎙 Pode falar — o texto acompanha você', 2200); }
   renderRdUi();
 }
 function pausar() {
@@ -1280,7 +1280,18 @@ const ALN = { res: {}, ctx: [] };
 function earTxt(cls, t) { const e = $('#rdEar'); if (!e) return; e.className = 'ear ' + cls; e.querySelector('span').textContent = t; }
 function atualizarOuvido(now) {
   if (RD.earErro && now - RD.earErro < 4000) return;
+  // nada reconhecido depois de 7 s gravando: o celular não deixa gravar e reconhecer juntos
+  if (!RD.recebeu && RD.gravando && now - (RD.vozIni || now) > 7000 && !RD.conflito) {
+    RD.conflito = true;
+    if (!RD.gravVideo) {
+      S.cfg.voz.gravarAudio = false; save();
+      pararGravacao().then(() => { Ear.stop(); setTimeout(() => { if (RD.rodando && S.cfg.modo === 'voz') { RD.vozIni = performance.now(); Ear.start(onFala, onEarState); } }, 400); });
+      toast('Este celular não deixa gravar o áudio e reconhecer a voz ao mesmo tempo. Desliguei a gravação de áudio — a voz volta a funcionar. A transcrição continua.', 6000);
+    } else toast('Gravando vídeo, este celular não deixa o reconhecimento ouvir. Para gravar com vídeo, use o modo Palavras/min ou Velocidade fixa.', 6000);
+    return;
+  }
   if (!RD.earOn) return earTxt('liga', 'Ligando o microfone…');
+  if (!RD.recebeu && now - (RD.vozIni || now) > 8000) return earTxt('erro', 'Não chegou nada ainda — fale mais alto ou veja Ajustes › Testar microfone');
   if (now - (RD.falaT || 0) < 1500 && RD.ouvi) return earTxt('on fala', 'Ouvi: …' + RD.ouvi);
   earTxt('on', 'Ouvindo — pode falar');
 }
@@ -1301,7 +1312,7 @@ function onFala(id, texto, final) {
   const now = sessTempo();
   let r = ALN.res[id]; if (!r) { r = ALN.res[id] = { t0: Math.max(ALN.fimUlt || 0, now - 0.6), skip: 0, erroK: -1 }; }
   r.txt = texto;
-  RD.ouvi = texto.trim().split(/\s+/).slice(-4).join(' ');
+  RD.ouvi = texto.trim().split(/\s+/).slice(-4).join(' '); RD.recebeu = true;
   // quando cada palavra apareceu pela 1ª vez (tempo real de cada palavra, melhor que dividir igual)
   const nRaw = texto.trim() ? texto.trim().split(/\s+/).length : 0;
   r.hist = r.hist || []; while (r.hist.length < nRaw) r.hist.push(Math.max(r.t0, now - 0.35));
@@ -1326,6 +1337,26 @@ function alinhar(T) {
   if (!T.length || !RD.NW.length) return;
   // tenta ancorar na última palavra falada; se ela não está no roteiro (palavra acrescentada), tenta nas anteriores
   for (let d = 0; d <= 2 && d < T.length; d++) if (alinhar1(T.slice(0, T.length - d), d)) return;
+  relocalizar(T);
+}
+/* você começou a ler em outro ponto: procura no roteiro inteiro (exige 4+ palavras batendo e um lugar só) */
+function relocalizar(T) {
+  const tail = T.slice(-6), L = tail.length, N = RD.NW; if (L < 4) return;
+  const now = performance.now(); if (now - (RD.relocT || 0) < 1500) return;
+  let best = null, seg = 0;
+  for (let e = 0; e < N.length; e++) {
+    if (sim(tail[L - 1], N[e].n) < SIM_OK) continue;
+    let i = e, j = L - 1, sc = 0, mis = 0;
+    while (j >= 0 && i >= 0 && mis <= 1) {
+      if (sim(tail[j], N[i].n) >= SIM_OK) { sc += wt(N[i].n); i--; j--; } else { i--; j--; mis++; }
+    }
+    if (!best || sc > best.sc) { seg = best ? best.sc : 0; best = { e, sc }; } else if (sc > seg) seg = sc;
+  }
+  if (!best || best.sc < 3 || best.sc - seg < 1) return;
+  RD.relocT = now;
+  const novo = best.e + 1; RD.cur = novo; RD.vcur = novo; RD.maxCur = Math.max(RD.maxCur, novo); RD.tReach.length = Math.min(RD.tReach.length, novo);
+  lidoAte = -2; $$('#rdText .w.lido').forEach(e => e.classList.remove('lido')); marcarLidos();
+  flash('📍 Encontrei você no texto');
 }
 function alinhar1(T, d) {
   const tail = T.slice(-6), L = tail.length, N = RD.NW, c = RD.cur;
@@ -1865,7 +1896,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
