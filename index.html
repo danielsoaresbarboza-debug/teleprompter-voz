@@ -117,7 +117,7 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 #rd.faixa #rdText p{margin:0}
 #rdScroll,#rdBand{left:var(--ce,0px)!important;right:var(--cd,0px)!important}
 /* coluna fina: puxadores nas laterais e janela solta para ler na frente da câmera, no PC */
-.lat{position:absolute;width:26px;height:74px;z-index:6;display:none;place-items:center;cursor:ew-resize;touch-action:none}
+.lat{position:absolute;width:34px;height:84px;z-index:30;display:none;place-items:center;cursor:ew-resize;touch-action:none}
 .lat::before{content:'';width:8px;height:56px;border-radius:5px;background:var(--or);box-shadow:0 0 0 2px #000}
 .lat:hover::before{width:10px;background:#ffb04d}
 #rd.lats:not(.rod) .lat{display:grid}
@@ -130,9 +130,9 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 #rd.fina .circ{width:38px;height:38px}#rd.fina .circ svg{width:20px;height:20px}#rd.fina .rdTop{left:6px;right:6px}#rd.fina #rdCamBt{display:none}
 #rd.fina .chipV{display:none}#rd.fina.mini :is(#rdEdit,#rdTT){display:none}
 #rd.fina .runBar{gap:4px;padding:0 4px;bottom:4px;opacity:.75}#rd.fina .runBar .sq{width:36px;height:36px;border-radius:10px}#rd.fina .runBar .mid{height:36px;padding:0 8px}#rd.fina .runBar .mid svg{display:none}#rd.fina .ear{font-size:12px;gap:6px}#rd.fina .ear span{max-width:100%}
-#rdHandle{position:absolute;right:8px;width:40px;height:40px;border-radius:50%;border:2px solid var(--or);background:#000c;color:var(--or);display:none;place-items:center;z-index:5;font-size:20px;touch-action:none}
+#rdHandle{position:absolute;right:8px;width:40px;height:40px;z-index:30!important;border-radius:50%;border:2px solid var(--or);background:#000c;color:var(--or);display:none;place-items:center;z-index:5;font-size:20px;touch-action:none}
 #rd.faixa:not(.rod) #rdHandle{display:grid}
-.bh{position:absolute;width:74px;height:24px;z-index:6;display:none;place-items:center;cursor:ns-resize;touch-action:none}
+.bh{position:absolute;width:96px;height:30px;z-index:30;display:none;place-items:center;cursor:ns-resize;touch-action:none}
 .bh::before{content:'';width:56px;height:8px;border-radius:5px;background:var(--or);box-shadow:0 0 0 2px #000}
 .bh:hover::before{height:10px;background:#ffb04d}
 #rd.faixa:not(.rod) .bh{display:grid}
@@ -253,7 +253,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.9.0';
+const APP_V = '1.9.1';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -900,20 +900,22 @@ function abrirLeitor(id) {
     reaplicarMantendo(); });
   // puxar as laterais afina a coluna; a palavra atual não sai do lugar
   for (const [id, k, o] of [['#rdLE', 'e', 'd'], ['#rdLD', 'd', 'e']]) { const g = $(id); let puxa = false;
-    g.addEventListener('pointerdown', e => { puxa = true; g.setPointerCapture(e.pointerId); e.preventDefault(); });
-    g.addEventListener('pointermove', e => { if (!puxa) return; const W = $('#rd').clientWidth, c = col(), min = Math.min(colMinPx(), W) / W, v = k === 'e' ? e.clientX / W : 1 - e.clientX / W; poeCol({ ...c, [k]: v < 0.012 ? 0 : clamp(v, 0, Math.max(0, 1 - c[o] - min)) }); reaplicarMantendo(); });
-    g.addEventListener('pointerup', () => { if (puxa) { puxa = false; save(); } });
+    g.addEventListener('pointerdown', e => { puxa = true; try { g.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); e.stopPropagation(); });
+    const mvl = e => { if (!puxa) return; const W = $('#rd').clientWidth, c = col(), min = Math.min(colMinPx(), W) / W, v = k === 'e' ? e.clientX / W : 1 - e.clientX / W; poeCol({ ...c, [k]: v < 0.012 ? 0 : clamp(v, 0, Math.max(0, 1 - c[o] - min)) }); reaplicarMantendo(); };
+    g.addEventListener('pointermove', mvl); window.addEventListener('pointermove', mvl);
+    const upl = () => { if (puxa) { puxa = false; save(); } }; g.addEventListener('pointerup', upl); window.addEventListener('pointerup', upl); g.addEventListener('lostpointercapture', upl);
     g.addEventListener('dblclick', () => { poeCol({ e: 0, d: 0 }); reaplicarMantendo(); save(); }); }
   hd.addEventListener('pointerup', () => { if (arr) { arr = false; save(); } });
   // bordas de cima e de baixo da caixa: cima = onde começa; baixo = quantas linhas
   for (const [id, lado] of [['#rdBT', 'cima'], ['#rdBB', 'baixo']]) { const g = $(id); let puxa = false, fb0 = 0;
-    g.addEventListener('pointerdown', e => { puxa = true; fb0 = cueY() + RD.lineH * S.cfg.faixaLinhas; g.setPointerCapture(e.pointerId); e.preventDefault(); });
-    g.addEventListener('pointermove', e => { if (!puxa) return; const sc = $('#rdScroll'), h = sc.clientHeight, y = e.clientY - sc.getBoundingClientRect().top;
+    g.addEventListener('pointerdown', e => { puxa = true; fb0 = cueY() + RD.lineH * S.cfg.faixaLinhas; try { g.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); e.stopPropagation(); });
+    const mv = e => { if (!puxa) return; const sc = $('#rdScroll'), h = sc.clientHeight, y = e.clientY - sc.getBoundingClientRect().top;
       if (lado === 'cima') { const top = clamp(y + 12, 0, fb0 - RD.lineH); S.cfg.cue = clamp(top / h, 0, 0.85); S.cfg.faixaLinhas = clamp(Math.round((fb0 - top) / RD.lineH), 1, 12); RD.cueMexido = true; }
-      else S.cfg.faixaLinhas = clamp(Math.round((y - cueY()) / RD.lineH), 1, 12);
+      else S.cfg.faixaLinhas = clamp(Math.round((Math.min(y, limiteBaixo() - 8) - cueY()) / RD.lineH), 1, 12);
       const a = $('#ajLn'); if (a) { a.value = S.cfg.faixaLinhas; setRangeFill(a); $('#ajLnV').textContent = S.cfg.faixaLinhas; }
-      reaplicarMantendo(); });
-    g.addEventListener('pointerup', () => { if (puxa) { puxa = false; save(); } }); }
+      reaplicarMantendo(); };
+    g.addEventListener('pointermove', mv); window.addEventListener('pointermove', mv);
+    const up = () => { if (puxa) { puxa = false; save(); } }; g.addEventListener('pointerup', up); window.addEventListener('pointerup', up); g.addEventListener('lostpointercapture', up); }
   if (S.cfg.telaCheia && !SOLTA) telaCheia(true);
   RD.raf = requestAnimationFrame(loop);
 }
@@ -922,7 +924,7 @@ function onRdResize() { if (!RD.on) return; reaplicarMantendo(); const p = $('.r
 const COL_MIN = 90, SOLTA = new URLSearchParams(location.search).has('fina'), PC = !APK && matchMedia('(hover:hover) and (pointer:fine)').matches;
 const col = () => S.cfg[SOLTA ? 'colFina' : 'col'] || { e: 0, d: 0 }, poeCol = v => { S.cfg[SOLTA ? 'colFina' : 'col'] = v; }, temCol = () => PC && (col().e > 0 || col().d > 0);
 /** Coluna mais estreita possível: com "manter a letra", a maior palavra inteira na letra escolhida (fica uma palavra por linha). */
-function colMinPx() { if (S.cfg.colLetra === 'diminuir' || !RD.words || !RD.words.length) return COL_MIN; letraQueCabe(1000); return Math.max(COL_MIN, Math.ceil((RD.maior || 3) * S.cfg.fonte + 24)); }
+function colMinPx() { if (S.cfg.colLetra === 'diminuir' || !RD.words || !RD.words.length) return COL_MIN; letraQueCabe(1000); const W = $('#rd').clientWidth; return Math.max(COL_MIN, Math.min(Math.ceil((RD.maior || 3) * S.cfg.fonte + 24), Math.round(W * 0.4))); }
 /** Numa coluna estreita a letra encolhe até a maior palavra caber inteira, para nenhuma ser partida. */
 function letraQueCabe(larg) {
   const c = S.cfg; if (!RD.words || !RD.words.length) return c.fonte;
@@ -954,6 +956,8 @@ function fimArraste() {
   for (let i = 0; i < RD.words.length; i++) { const d = Math.abs(RD.tops[i] - y); if (d < bd) { bd = d; best = i; } if (RD.tops[i] > y + 400) break; }
   setCursorWi(best, true);
 }
+/** Altura (dentro do leitor) onde começam os controles de baixo: a caixa e as alças não passam daí. */
+function limiteBaixo() { const sc = $('#rdScroll'), h = sc ? sc.clientHeight : innerHeight; let y = h; for (const q of ['.rdPanel', '.rdTop']) { const el = $(q); if (el && el.offsetParent && getComputedStyle(el).display !== 'none') { const r = el.getBoundingClientRect(), t = r.top - sc.getBoundingClientRect().top; if (t > h * 0.3) y = Math.min(y, t); } } return y; }
 function cueY() { return $('#rdScroll').clientHeight * S.cfg.cue; }
 function medir() {
   const sc = $('#rdScroll'); if (!sc) return;
@@ -966,7 +970,7 @@ function medir() {
   const rd = $('#rd'); rd.style.setProperty('--fa', fa + 'px'); rd.style.setProperty('--fb', fb + 'px');
   const op = clamp(S.cfg.foraOp ?? 0.28, 0, 0.7); rd.style.setProperty('--opN', op); rd.style.setProperty('--opL', +(op * 0.18).toFixed(3)); rd.style.setProperty('--fd', (RD.lineH * 3) + 'px');
   { const W = rd.clientWidth, k = temCol() ? col() : { e: 0, d: 0 }, cx = k.e * W + (W - k.e * W - k.d * W) / 2 - 37, bt = $('#rdBT'), bb = $('#rdBB');
-    if (bt) { bt.style.left = cx + 'px'; bt.style.top = Math.max(0, fa - 12) + 'px'; bb.style.left = cx + 'px'; bb.style.top = (fb - 12) + 'px'; } }
+    if (bt) { bt.style.left = (cx - 11) + 'px'; bt.style.top = Math.max(0, fa - 15) + 'px'; bb.style.left = (cx - 11) + 'px'; bb.style.top = Math.min(fb - 15, limiteBaixo() - 32) + 'px'; } }
   const bd = $('#rdBand'); if (bd) { bd.style.top = fa + 'px'; bd.style.height = (fb - fa) + 'px'; }
   const hd = $('#rdHandle'), fx = S.cfg.faixa, meio = fx ? (fa + fb) / 2 : sc.clientHeight * 0.4; if (hd) { hd.style.top = Math.max(4, (fx ? (fa + fb) / 2 : cueY() + RD.lineH / 2) - 20) + 'px'; if (temCol()) { const W = $('#rd').clientWidth, d = col().d * W; hd.style.right = (d > 66 ? d - 62 : 8) + 'px'; hd.textContent = '✥'; } else { hd.style.right = PC ? '22px' : ''; hd.textContent = '⇕'; } }
   for (const g of ['#rdLE', '#rdLD']) if ($(g)) $(g).style.top = Math.max(4, meio - 37) + 'px';
@@ -2031,7 +2035,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.9.0', 'Caixa de leitura ajustável pelas 4 bordas: puxe a de cima (onde começa), a de baixo (quantas linhas, até 12) e as laterais (largura, até uma palavra por linha); o ✥ no meio move tudo. O texto fora da caixa aparece de leve, num degradê, com a régua ◐ para mais ou menos. Em Configurações rápidas: ao afinar, a letra mantém o tamanho ou diminui.'], ['1.8.1', 'O Ponto agora se chama Promptex. Seus roteiros e ajustes continuam os mesmos.'], ['1.8.0', 'No computador: coluna fina. Com a leitura pausada, puxe as barras laranja das laterais até o texto virar uma coluna estreita e use o ✥ para levar a coluna até a câmera. O botão de janela fina abre a leitura numa janelinha solta, que fica na frente das outras. A letra diminui sozinha para nenhuma palavra ser cortada.'], ['1.7.0', 'Tela de leitura mais limpa: só Letra (Aa) e Linhas (☰) no painel, modos em botões menores, sem o texto do microfone. A altura da faixa agora se ajusta arrastando a alça ⇕ ao lado da faixa. Na faixa, as linhas ficam sem espaço extra entre parágrafos.'], ['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.9.1', 'Bordas da caixa: as laterais não travam mais com letra grande (se a maior palavra não couber, a letra encolhe só o necessário), a borda de baixo não fica mais escondida atrás dos botões e as alças ficaram maiores e mais fáceis de pegar.'], ['1.9.0', 'Caixa de leitura ajustável pelas 4 bordas: puxe a de cima (onde começa), a de baixo (quantas linhas, até 12) e as laterais (largura, até uma palavra por linha); o ✥ no meio move tudo. O texto fora da caixa aparece de leve, num degradê, com a régua ◐ para mais ou menos. Em Configurações rápidas: ao afinar, a letra mantém o tamanho ou diminui.'], ['1.8.1', 'O Ponto agora se chama Promptex. Seus roteiros e ajustes continuam os mesmos.'], ['1.8.0', 'No computador: coluna fina. Com a leitura pausada, puxe as barras laranja das laterais até o texto virar uma coluna estreita e use o ✥ para levar a coluna até a câmera. O botão de janela fina abre a leitura numa janelinha solta, que fica na frente das outras. A letra diminui sozinha para nenhuma palavra ser cortada.'], ['1.7.0', 'Tela de leitura mais limpa: só Letra (Aa) e Linhas (☰) no painel, modos em botões menores, sem o texto do microfone. A altura da faixa agora se ajusta arrastando a alça ⇕ ao lado da faixa. Na faixa, as linhas ficam sem espaço extra entre parágrafos.'], ['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
