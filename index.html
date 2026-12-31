@@ -286,6 +286,12 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
 .fd .pb{position:absolute;left:14px;right:14px;bottom:6px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--grn) var(--p),#ffffff1c var(--p))}
 .fd.on{border-color:var(--or);background:#ff8a0024}.fd.on .nm{color:var(--or2);font-weight:600}
 .fd.alvo,.card.alvo .pv{outline:2px dashed var(--or);outline-offset:2px}
+.card.sel{border-color:var(--or);background:#ff8a001f}.org.sl .card .ac{display:none}
+.card .bola{position:absolute;top:16px;right:16px;width:26px;height:26px;border-radius:50%;border:2px solid #fff9;background:#000a;display:grid;place-items:center;z-index:2}.card .bola svg{width:16px;height:16px}
+.card.sel .bola{background:var(--or);border-color:var(--or);color:#111}
+.selBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--safeB));width:min(96vw,640px);z-index:6;border-radius:24px;padding:10px;background:rgba(38,38,42,.72);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--vb);box-shadow:0 8px 30px #0006}
+.selBar .t{display:flex;align-items:center;gap:10px;padding:0 4px 8px;font-weight:600}.selBar .t span{flex:1}.selBar .t button{color:var(--or);font-size:14px;padding:4px 6px}
+.selBar .b{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.selBar .b .btn{flex:1 0 auto;padding:10px 12px;font-size:14px;width:auto}.selBar .btn:disabled{opacity:.35}
 .fd.nova{color:var(--or);justify-content:center;padding:10px 14px}
 .cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
 .cab h2{margin:0;flex:1 1 auto;min-width:0}.cab .btn{width:auto}
@@ -637,22 +643,39 @@ function vRoteiros() {
   const atual = q ? 'Resultado da busca' : R.pasta === '-' ? 'Sem pasta' : R.pasta ? S.pastas.find(p => p.id === R.pasta).nome : 'Todos os roteiros';
   const soltos = S.pastas.length && S.roteiros.some(r => !r.pastaId);
   return `<div class="top"><button class="ib" id="btBusca" title="Buscar">${I.search}</button><h1>Roteiros</h1><button class="ib" id="btMais" title="Mais opções">${I.dots}</button></div>
-  <div class="org"><div class="fds">${fd(null, 'Todos')}${pastas.map(p => fd(p.id, p.nome)).join('')}${soltos ? fd('-', 'Sem pasta') : ''}<button class="fd nova" id="addPasta">+ Nova pasta</button></div>
+  <div class="org ${R.sel ? 'sl' : ''}"><div class="fds">${fd(null, 'Todos')}${pastas.map(p => fd(p.id, p.nome)).join('')}${soltos ? fd('-', 'Sem pasta') : ''}<button class="fd nova" id="addPasta">+ Nova pasta</button></div>
   <div class="main">
     ${R.buscaOn ? `<input id="inBusca" placeholder="Buscar no título ou no texto" value="${esc(R.busca)}" style="margin-bottom:14px">` : ''}
-    <div class="cab"><h2>${esc(atual)}${R.pasta && R.pasta !== '-' && !q ? `<button class="ib" id="opPasta" title="Renomear ou apagar a pasta" style="width:32px;height:32px">${I.dots}</button>` : ''}</h2><button class="btn sm" id="impRot">Importar arquivo</button><button class="btn or sm" id="addRot">+ Novo roteiro</button></div>
+    <div class="cab"><h2>${esc(atual)}${R.pasta && R.pasta !== '-' && !q ? `<button class="ib" id="opPasta" title="Renomear ou apagar a pasta" style="width:32px;height:32px">${I.dots}</button>` : ''}</h2><button class="btn sm ${R.sel ? 'or' : ''}" id="btSel">${R.sel ? 'Concluir seleção' : 'Selecionar'}</button><button class="btn sm" id="impRot">Importar arquivo</button><button class="btn or sm" id="addRot">+ Novo roteiro</button></div>
     <div class="fil">${FILTROS.map(([k, t]) => `<button class="chip ${f === k ? 'on' : ''}" data-f="${k}">${t}<b>${k === 'todos' ? base.length : base.filter(r => etapa(r) === k).length}</b></button>`).join('')}</div>
     ${ls.length ? `<div class="grid">${ls.map(r => {
       const t = textoPuro(r.html), obs = (t.match(/\[[^\]]*\]/g) || []).length, n = contarPalavras(r.html);
-      return `<div class="card ${r.postado ? 'po' : ''}" data-r="${r.id}" title="Clique para ler"><div class="pv">${esc(soFala(t).slice(0, 220))}</div><div class="tt">${esc(r.titulo)}</div><div class="mt">${n} palavras · ~${fmtT(n / S.cfg.ppm * 60)}${obs ? ` · ${obs} obs.` : ''}</div>
+      return `<div class="card ${r.postado ? 'po' : ''} ${R.sel?.has(r.id) ? 'sel' : ''}" data-r="${r.id}" title="${R.sel ? 'Clique para selecionar' : 'Clique para ler'}">${R.sel ? `<i class="bola">${R.sel.has(r.id) ? I.check : ''}</i>` : ''}<div class="pv">${esc(soFala(t).slice(0, 220))}</div><div class="tt">${esc(r.titulo)}</div><div class="mt">${n} palavras · ~${fmtT(n / S.cfg.ppm * 60)}${obs ? ` · ${obs} obs.` : ''}</div>
         <div class="ac"><button class="m ${r.gravado ? 'on' : ''}" data-mk="gravado" aria-pressed="${!!r.gravado}">${r.gravado ? '✓ Gravado' : 'Gravei'}</button><button class="m ${r.postado ? 'on' : ''}" data-mk="postado" aria-pressed="${!!r.postado}">${r.postado ? '✓ Postado' : 'Postei'}</button></div><div class="ac alto"><button class="q" data-ed title="Editar">${I.pen}</button><button class="q" data-mn title="Mais opções">${I.dots}</button></div></div>`;
     }).join('')}</div>` : `<div class="empty">${q ? 'Nenhum roteiro encontrado.' : base.length ? 'Nenhum roteiro nesta etapa.' : 'Nenhum roteiro aqui. Crie um novo, ou importe um arquivo .md ou .txt.'}</div>`}
-  </div></div>`;
+  </div></div>${R.sel ? barraSel(ls) : ''}`;
 }
+/* ---------- selecionar vários ---------- */
+function barraSel(ls) {
+  const n = R.sel.size, d = n ? '' : 'disabled', tudo = ls.length && ls.every(r => R.sel.has(r.id));
+  return `<div class="selBar"><div class="t"><span>${n ? `${n} selecionado${n > 1 ? 's' : ''}` : 'Toque nos roteiros para selecionar'}</span><button data-s="tudo">${tudo ? 'Desmarcar todos' : 'Selecionar todos'}</button><button data-s="fim">Cancelar</button></div>
+    <div class="b"><button class="btn red" data-s="apagar" ${d}>Apagar</button><button class="btn" data-s="renomear" ${n === 1 ? '' : 'disabled'} title="Selecione um só">Renomear</button><button class="btn" data-s="mover" ${d}>Mover</button><button class="btn" data-s="gravado" ${d}>Gravei</button><button class="btn" data-s="postado" ${d}>Postei</button></div></div>`;
+}
+function acaoSel(k) {
+  const rs = S.roteiros.filter(r => R.sel.has(r.id)), fim = () => { R.sel = null; render(); };
+  if (k === 'fim') return fim();
+  if (k === 'tudo') { const ids = $$('.card').map(c => c.dataset.r), t = ids.every(i => R.sel.has(i)); ids.forEach(i => t ? R.sel.delete(i) : R.sel.add(i)); return render(); }
+  if (!rs.length) return;
+  if (k === 'apagar') { const go = () => { R.sel = null; apagarVarios(rs.map(r => r.id)); }; return rs.length > 1 ? confirmar(`Apagar ${rs.length} roteiros?`, 'Apagar', go) : go(); }
+  if (k === 'renomear') return renomear(rs[0], () => { R.sel = null; });
+  if (k === 'mover') return menu([{ t: 'Sem pasta', f: () => { rs.forEach(r => moverPara(r, null)); save(); fim(); } }].concat(S.pastas.map(p => ({ t: p.nome, f: () => { rs.forEach(r => moverPara(r, p.id)); save(); fim(); } }))));
+  rs.forEach(r => { if (!r[k]) marcar(r, k); }); toast(`${rs.length} marcado${rs.length > 1 ? 's' : ''} como ${k}`); fim();
+}
+function renomear(r, antes) { ask('Título', r.titulo, v => { if (!v) return; if (!r.textoEm) r.textoEm = r.editado; r.titulo = v; r.editado = hoje(); antes && antes(); save(); render(); }); }
 /** arrastar com o mouse: roteiro para outra pasta, ou antes de outro roteiro da mesma pasta; arquivo do computador para importar */
 function ligarArraste() {
   let id = null; const limpa = () => $$('.alvo').forEach(e => e.classList.remove('alvo')), v = $('#views .org'); if (!v) return;
-  if (PC) $$('.card').forEach(c => { c.draggable = true; c.ondragstart = e => { id = c.dataset.r; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-promptex', id); }; c.ondragend = () => { id = null; limpa(); }; });
+  if (PC && !R.sel) $$('.card').forEach(c => { c.draggable = true; c.ondragstart = e => { id = c.dataset.r; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-promptex', id); }; c.ondragend = () => { id = null; limpa(); }; });
   const alvo = e => { const f = e.target.closest('.fd[data-p]'), c = e.target.closest('.card'); return f && f.dataset.p ? f : c && R.pasta && !R.busca && c.dataset.r !== id ? c : null; };
   const arq = e => !id && [...(e.dataTransfer?.types || [])].includes('Files');
   v.ondragover = e => { if (arq(e)) { e.preventDefault(); return; } if (!id) return; const a = alvo(e); limpa(); if (a) { e.preventDefault(); a.classList.add('alvo'); } };
@@ -669,6 +692,8 @@ let lpT = 0;
 bind.roteiros = () => {
   $('#addRot').onclick = () => { const r = { id: uid(), pastaId: pastaNova(), titulo: 'Novo roteiro', html: '<p><br></p>', criado: hoje(), editado: hoje(), pos: 0 }; S.roteiros.push(r); save(); abrirEditor(r.id, true); };
   $('#impRot').onclick = importarTxt;
+  $('#btSel').onclick = () => { R.sel = R.sel ? null : new Set(); render(); };
+  $('#nav').classList.toggle('hid', !!R.sel); $$('[data-s]').forEach(b => b.onclick = () => acaoSel(b.dataset.s));
   $$('[data-f]').forEach(b => b.onclick = () => { R.filtro = b.dataset.f; render(); });
   if ($('#opPasta')) $('#opPasta').onclick = () => menuPasta(R.pasta);
   $$('.card .ac').forEach(a => { const r = S.roteiros.find(x => x.id === a.parentElement.dataset.r);
@@ -686,9 +711,9 @@ bind.roteiros = () => {
   });
   $$('[data-r]').forEach(c => {
     const id = c.dataset.r;
-    c.onclick = () => { if (lpT === -1) { lpT = 0; return; } abrirLeitor(id); };
-    c.oncontextmenu = e => { e.preventDefault(); menuRoteiro(id); };
-    c.addEventListener('touchstart', () => { lpT = setTimeout(() => { lpT = -1; vib(20); menuRoteiro(id); }, 550); }, { passive: true });
+    c.onclick = () => { if (lpT === -1) { lpT = 0; return; } if (R.sel) { R.sel.has(id) ? R.sel.delete(id) : R.sel.add(id); render(); return; } abrirLeitor(id); };
+    c.oncontextmenu = e => { e.preventDefault(); if (!R.sel) menuRoteiro(id); };
+    c.addEventListener('touchstart', () => { lpT = setTimeout(() => { if (R.sel) return; lpT = -1; vib(20); menuRoteiro(id); }, 550); }, { passive: true });
     c.addEventListener('touchmove', () => clearTimeout(lpT), { passive: true });
     c.addEventListener('touchend', () => clearTimeout(lpT));
   });
@@ -706,25 +731,29 @@ function menuRoteiro(id) {
   menu([
     { t: 'Ler', f: () => abrirLeitor(id) },
     { t: 'Editar', f: () => abrirEditor(id) },
-    { t: 'Renomear', f: () => ask('Título', r.titulo, v => { if (v) { r.titulo = v; r.editado = hoje(); save(); render(); } }) },
+    { t: 'Renomear', f: () => renomear(r) },
+    { t: 'Selecionar vários', f: () => { R.sel = new Set([id]); render(); } },
     { t: 'Duplicar', f: () => { const c = Object.assign({}, r, { id: uid(), titulo: r.titulo + ' (cópia)', criado: hoje(), editado: hoje(), pos: 0, gravado: null, postado: null, textoEm: null, ordem: undefined }); S.roteiros.push(c); save(); render(); } },
     { t: 'Mover para pasta', f: () => menu([{ t: 'Sem pasta', f: () => { moverPara(r, null); save(); render(); } }].concat(S.pastas.map(p => ({ t: p.nome, f: () => { moverPara(r, p.id); save(); render(); } })))) },
     { t: 'Exportar como .txt', f: () => salvarArquivo(nomeArq(r.titulo) + '.txt', 'text/plain', new Blob([textoPuro(r.html)], { type: 'text/plain' })) },
     { t: 'Apagar', red: true, f: () => apagarRoteiro(id) },
   ]);
 }
-function apagarRoteiro(id) {
-  const i = S.roteiros.findIndex(x => x.id === id); if (i < 0) return;
-  const [r] = S.roteiros.splice(i, 1); S.apagados = (S.apagados || []).concat(id).slice(-200); save(); render();
-  const t = document.createElement('div'); t.className = 'toast'; t.style.pointerEvents = 'auto';
-  t.innerHTML = `Roteiro apagado · <button style="color:var(--or);font-weight:700">DESFAZER</button>`;
-  $('button', t).onclick = () => { S.roteiros.push(r); S.apagados = S.apagados.filter(x => x !== id); save(); render(); t.remove(); };
-  document.body.appendChild(t); setTimeout(() => t.remove(), 5000);
+function apagarRoteiro(id) { apagarVarios([id]); }
+function apagarVarios(ids, pasta) {
+  const rs = S.roteiros.filter(x => ids.includes(x.id)); if (!rs.length && !pasta) return;
+  S.roteiros = S.roteiros.filter(x => !ids.includes(x.id)); S.apagados = (S.apagados || []).concat(ids).slice(-2000); save(); render();
+  $$('.toast.av').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast av'; t.style.pointerEvents = 'auto';
+  t.innerHTML = `${pasta ? 'Pasta apagada' : rs.length > 1 ? rs.length + ' roteiros apagados' : 'Roteiro apagado'} · <button style="color:var(--or);font-weight:700">DESFAZER</button>`;
+  $('button', t).onclick = () => { S.roteiros.push(...rs); if (pasta) S.pastas.push(pasta); S.apagados = S.apagados.filter(x => !ids.includes(x)); save(); render(); t.remove(); };
+  document.body.appendChild(t); setTimeout(() => t.remove(), 9000);
 }
 function menuPasta(pid) {
   const p = S.pastas.find(x => x.id === pid); if (!p) return;
   menu([
     { t: 'Renomear pasta', f: () => ask('Nome da pasta', p.nome, v => { if (v) { p.nome = v; p.editado = hoje(); save(); render(); } }) },
+    { t: 'Apagar pasta e os roteiros dela', red: true, f: () => { const ids = daPasta(pid).map(r => r.id); confirmar(`Apagar “${p.nome}” e ${ids.length} roteiro(s)?`, 'Apagar', () => { S.pastas = S.pastas.filter(x => x.id !== pid); if (R.pasta === pid) R.pasta = null; apagarVarios(ids, p); }); } },
     { t: 'Apagar pasta (os roteiros ficam)', red: true, f: () => { S.pastas = S.pastas.filter(x => x.id !== pid); S.roteiros.forEach(r => { if (r.pastaId === pid) r.pastaId = null; }); if (R.pasta === pid) R.pasta = null; save(); render(); } },
   ]);
 }
@@ -2254,7 +2283,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.11.0', 'Na leitura aparece só o que é para falar: as observações entre [ ] ficam na edição. Botões Gravei e Postei, filtros por etapa e progresso de cada pasta. Arraste roteiros entre pastas e solte arquivos para importar. Visual de vidro e barra do editor móvel. Adianta: a próxima linha chega antes de você terminar a atual, no tempo que você escolher.'], ['1.10.0', 'Olhar parado: linhas curtas e a frase da vez sempre no mesmo ponto. A caixa vai para qualquer lugar da tela, até embaixo, e os botões também se movem. A coluna afina mais, a letra sempre obedece à barra, e a voz acompanha com menos atraso.'], ['1.9.3', 'O teste do microfone passa quando a voz escreve “123” no lugar de “um, dois, três”. Se ele ouvir outra coisa, avisa que está ouvindo e deixa começar.'], ['1.9.2', 'As bordas de cima e de baixo aparecem sempre, mesmo sem caixa: puxar a de baixo para cima liga a caixa; a de cima ajusta onde a leitura começa. Sem barra de rolagem no meio da coluna.'], ['1.9.1', 'Bordas da caixa: as laterais não travam mais com letra grande (se a maior palavra não couber, a letra encolhe só o necessário), a borda de baixo não fica mais escondida atrás dos botões e as alças ficaram maiores e mais fáceis de pegar.'], ['1.9.0', 'Caixa de leitura ajustável pelas 4 bordas: puxe a de cima (onde começa), a de baixo (quantas linhas, até 12) e as laterais (largura, até uma palavra por linha); o ✥ no meio move tudo. O texto fora da caixa aparece de leve, num degradê, com a régua ◐ para mais ou menos. Em Configurações rápidas: ao afinar, a letra mantém o tamanho ou diminui.'], ['1.8.1', 'O Ponto agora se chama Promptex. Seus roteiros e ajustes continuam os mesmos.'], ['1.8.0', 'No computador: coluna fina. Com a leitura pausada, puxe as barras laranja das laterais até o texto virar uma coluna estreita e use o ✥ para levar a coluna até a câmera. O botão de janela fina abre a leitura numa janelinha solta, que fica na frente das outras. A letra diminui sozinha para nenhuma palavra ser cortada.'], ['1.7.0', 'Tela de leitura mais limpa: só Letra (Aa) e Linhas (☰) no painel, modos em botões menores, sem o texto do microfone. A altura da faixa agora se ajusta arrastando a alça ⇕ ao lado da faixa. Na faixa, as linhas ficam sem espaço extra entre parágrafos.'], ['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.11.0', 'Na leitura aparece só o que é para falar: as observações entre [ ] ficam na edição. Botões Gravei e Postei, filtros por etapa e progresso de cada pasta. Arraste roteiros entre pastas e solte arquivos para importar. Visual de vidro e barra do editor móvel. Selecionar vários roteiros para apagar, mover ou marcar. Adianta: a próxima linha chega antes de você terminar a atual, no tempo que você escolher.'], ['1.10.0', 'Olhar parado: linhas curtas e a frase da vez sempre no mesmo ponto. A caixa vai para qualquer lugar da tela, até embaixo, e os botões também se movem. A coluna afina mais, a letra sempre obedece à barra, e a voz acompanha com menos atraso.'], ['1.9.3', 'O teste do microfone passa quando a voz escreve “123” no lugar de “um, dois, três”. Se ele ouvir outra coisa, avisa que está ouvindo e deixa começar.'], ['1.9.2', 'As bordas de cima e de baixo aparecem sempre, mesmo sem caixa: puxar a de baixo para cima liga a caixa; a de cima ajusta onde a leitura começa. Sem barra de rolagem no meio da coluna.'], ['1.9.1', 'Bordas da caixa: as laterais não travam mais com letra grande (se a maior palavra não couber, a letra encolhe só o necessário), a borda de baixo não fica mais escondida atrás dos botões e as alças ficaram maiores e mais fáceis de pegar.'], ['1.9.0', 'Caixa de leitura ajustável pelas 4 bordas: puxe a de cima (onde começa), a de baixo (quantas linhas, até 12) e as laterais (largura, até uma palavra por linha); o ✥ no meio move tudo. O texto fora da caixa aparece de leve, num degradê, com a régua ◐ para mais ou menos. Em Configurações rápidas: ao afinar, a letra mantém o tamanho ou diminui.'], ['1.8.1', 'O Ponto agora se chama Promptex. Seus roteiros e ajustes continuam os mesmos.'], ['1.8.0', 'No computador: coluna fina. Com a leitura pausada, puxe as barras laranja das laterais até o texto virar uma coluna estreita e use o ✥ para levar a coluna até a câmera. O botão de janela fina abre a leitura numa janelinha solta, que fica na frente das outras. A letra diminui sozinha para nenhuma palavra ser cortada.'], ['1.7.0', 'Tela de leitura mais limpa: só Letra (Aa) e Linhas (☰) no painel, modos em botões menores, sem o texto do microfone. A altura da faixa agora se ajusta arrastando a alça ⇕ ao lado da faixa. Na faixa, as linhas ficam sem espaço extra entre parágrafos.'], ['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
@@ -2350,6 +2379,7 @@ window.__voltar = () => {
   const bg = $('#layer .sheetbg'); if (bg) { bg.remove(); return 1; }
   const ovs = $$('body > .ov'); const top = ovs[ovs.length - 1];
   if (top) { const b = top.querySelector('#rsBack,#spBack,#tmBack,#pvBack'); if (b) { b.click(); return 1; } if (top.id === 'ed') { ED.fechar(); return 1; } if (top.id === 'rd') { if (RD.rodando) pausar(); else sairLeitor(); return 1; } }
+  if (R.sel) { R.sel = null; render(); return 1; }
   if (R.tab !== 'roteiros') { R.tab = 'roteiros'; render(); return 1; }
   return 0;
 };
