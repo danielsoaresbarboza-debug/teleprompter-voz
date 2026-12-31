@@ -173,6 +173,7 @@ input[type=range]::-moz-range-progress{height:6px;background:var(--or)}
 #rd.uiCima .spenFlash{bottom:auto;top:calc(112px + var(--safeT))}
 /* olhar parado: linhas curtas e centralizadas; cada respiro começa uma linha nova */
 #rd.olhar #rdText .w.pz::after{content:'\A';white-space:pre}
+#rd.olhar #rdText .esp{display:none}
 .circ{width:52px;height:52px;border-radius:50%;background:#000c;border:2px solid #333;display:grid;place-items:center}
 .circ svg{width:28px;height:28px}
 .pill{display:flex;align-items:center;gap:8px;background:var(--or);color:#111;border-radius:30px;padding:12px 18px;font-weight:500;white-space:nowrap}
@@ -259,6 +260,54 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
 .test{background:#000;border-radius:12px;padding:12px;min-height:90px;font-size:17px;margin:10px 0}
 .lvl{height:8px;background:#333;border-radius:4px;overflow:hidden}
 .lvl i{display:block;height:100%;width:0;background:var(--grn);transition:width .1s}
+/* ---------- vidro ---------- */
+:root{--vd:rgba(38,38,42,.46);--vd2:rgba(255,255,255,.07);--vb:rgba(255,255,255,.14);--blur:blur(18px) saturate(1.5)}
+#app,#ed,.ov:not(#rd){background:radial-gradient(60vw 50vh at 8% -5%,#ff8a0030,transparent 70%),radial-gradient(55vw 55vh at 100% 105%,#3f6fff26,transparent 70%),#0d0d10}
+.top,.nav,.sheet,.pop,.rdPanel,.runBar .sq,.runBar .mid,.runBar .mv,.rdTop .mv,.circ,#edBar,.chipV,.vtest .cx,#rdHandle{background:var(--vd);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--vb);box-shadow:inset 0 1px 0 #ffffff1f,0 8px 30px #0006}
+.top{border-width:0 0 1px;box-shadow:none}
+#rdHandle{border-color:var(--or)}
+.sheet,.pop{background:rgba(34,34,38,.72)}.pop .pi{border-color:#ffffff14}
+.chipV.or{background:#7a4200b0}
+.lst,.plan,.txt,.rec{background:var(--vd2);border:1px solid #ffffff14}.li{border-color:#ffffff12}.li .ic{background:#ffffff14}
+.btn:not(.or):not(.red),.chip:not(.on),.modes button:not(.on),.olh:not(.on),.cb{background:#ffffff12;border:1px solid #ffffff1c}
+.cb.big{background:none;border:0}.cb.rec{border-color:#a03030}
+#app{isolation:isolate}
+.nav{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--safeB));width:min(94vw,520px);border-radius:28px;padding:6px;z-index:5}
+.nav button{border-radius:22px;padding:6px 0}.nav button.on{background:#ff8a0026}
+.main{padding-bottom:calc(110px + var(--safeB))}
+#edBar{border-radius:30px}#edBar .mv{width:26px;color:#999}
+/* ---------- organização dos roteiros ---------- */
+.org{flex:1;min-height:0;display:flex;flex-direction:column}
+.fds{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 14px 4px;flex:none}
+.fds::-webkit-scrollbar{display:none}
+.fd{position:relative;flex:none;display:flex;align-items:center;gap:10px;text-align:left;max-width:240px;padding:10px 14px 13px;border-radius:16px;background:#ffffff10;border:1px solid #ffffff1a;font-size:14px}
+.fd .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd .ct{font-size:12px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.fd .pb{position:absolute;left:14px;right:14px;bottom:6px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--grn) var(--p),#ffffff1c var(--p))}
+.fd.on{border-color:var(--or);background:#ff8a0024}.fd.on .nm{color:var(--or2);font-weight:600}
+.fd.alvo,.card.alvo .pv{outline:2px dashed var(--or);outline-offset:2px}
+.fd.nova{color:var(--or);justify-content:center;padding:10px 14px}
+.cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
+.cab h2{margin:0;flex:1 1 auto;min-width:0}.cab .btn{width:auto}
+.fil{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:16px}.fil .chip{white-space:nowrap;flex:none}.fil .chip b{font-weight:600;opacity:.7;margin-left:4px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.card{background:#ffffff0d;border:1px solid #ffffff17;border-radius:20px;padding:10px;gap:4px;cursor:pointer;position:relative}
+.card:hover{border-color:#ffffff33}
+.card .pv{border:0;border-radius:12px;background:#0006;height:118px;padding:10px}
+.card .pv::after{background:linear-gradient(transparent,#0c0c0e)}
+.card .pv::before{content:'';float:right;width:66px;height:32px}
+.card .tt{text-align:left;margin-top:4px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.card .mt{text-align:left;margin:0 0 4px}
+.card.po .pv,.card.po .tt{opacity:.5}
+.card .ac{display:flex;gap:6px;margin-top:auto}
+.card .ac button{height:36px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff1c;font-size:12.5px;display:grid;place-items:center}
+.card .ac.alto{position:absolute;top:14px;right:14px;z-index:1}.card .ac.alto button{background:#1c1c20e6}
+.card .ac .m{flex:1;white-space:nowrap;color:#ccc}.card .ac .m.on{background:#3ccf6e2e;border-color:#3ccf6e90;color:#8ff0b0;font-weight:600}
+.card .ac .q{width:30px;flex:none}.card .ac svg{width:17px;height:17px}
+@media(min-width:820px){.org{display:grid;grid-template-columns:250px 1fr}.fds{flex-direction:column;overflow:auto;padding:16px 4px 110px 14px}.fd{max-width:none;width:100%}.org .main{padding-left:18px}}
+.pnTop .olh{margin-left:auto}.pnTop .olh.esq{margin-left:0;margin-right:auto}
+.olh.esq.on{background:#3ccf6e;color:#06240f}
+#rd.fina .olh.esq{display:none}
 </style>
 </head>
 <body>
@@ -274,7 +323,7 @@ kbd{background:#333;border-radius:6px;padding:2px 6px;font-size:13px}
    PONTO · Teleprompter com voz — v1.0.0
    Arquivo único. Dados: localStorage (roteiros/ajustes) + IndexedDB (gravações e transcrições).
    ========================================================= */
-const APP_V = '1.10.0';
+const APP_V = '1.11.0';
 const KEY = 'ponto.v1';
 const APK = (function(){ const m = navigator.userAgent.match(/PontoAPK\/(\d+)/); return m ? +m[1] : 0; })();
 const APK_URL = 'https://github.com/danielsoaresbarboza-debug/teleprompter-voz/releases/download/apk/Ponto.apk';
@@ -361,6 +410,8 @@ function load() {
   S.cfg.cam = Object.assign({}, CFG0.cam, S.cfg.cam || {});
   S.cfg.timer = Object.assign({}, CFG0.timer, S.cfg.timer || {});
   S.gravs = S.gravs || []; S.pastas = S.pastas || [];
+  // 1.11: a leitura não tem mais as observações, então a posição salva (contada com elas) recomeça
+  if (!S.cfg.v111) { S.roteiros.forEach(r => { if ((r.html || '').includes('[')) r.pos = 0; }); S.cfg.v111 = true; }
 }
 let saveT = 0;
 function save(now) {
@@ -515,7 +566,7 @@ function contarPalavras(html) { const t = textoPuro(html).replace(/\[[^\]]*\]/g,
    UI BÁSICA
    ========================================================= */
 let R = { tab: 'roteiros', pasta: null, busca: '' };
-function toast(msg, ms = 2400) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function toast(msg, ms = 2400) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; $$('.toast.av').forEach(x => x.remove()); t.classList.add('av'); document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 function closeLayer() { $('#layer').innerHTML = ''; }
 function sheet(html, onClose) {
   const bg = document.createElement('div'); bg.className = 'sheetbg';
@@ -542,7 +593,7 @@ function menu(itens) {
 }
 function setRangeFill(inp) { const p = (inp.value - inp.min) / (inp.max - inp.min) * 100; inp.style.setProperty('--p', p + '%'); }
 
-const TABS = [['roteiros', 'Scripts', I.doc], ['gravacoes', 'Gravações', I.cam], ['timer', 'Temporizador', I.timer], ['ajustes', 'Ajustes', I.gear]];
+const TABS = [['roteiros', 'Roteiros', I.doc], ['gravacoes', 'Gravações', I.cam], ['timer', 'Temporizador', I.timer], ['ajustes', 'Ajustes', I.gear]];
 function render() {
   $('#nav').innerHTML = TABS.map(([k, t, ic]) => `<button class="${R.tab === k ? 'on' : ''}" data-tab="${k}">${ic}<span>${t}</span></button>`).join('');
   $$('#nav [data-tab]').forEach(b => b.onclick = () => { R.tab = b.dataset.tab; render(); });
@@ -559,35 +610,78 @@ function render() {
 const bind = {};
 
 /* ---------- ROTEIROS ---------- */
+const FILTROS = [['todos', 'Todos'], ['gravar', 'Para gravar'], ['postar', 'Falta postar'], ['postados', 'Postados']];
+const etapa = r => r.postado ? 'postados' : r.gravado ? 'postar' : 'gravar';
+const pastaNova = () => R.pasta === '-' ? null : R.pasta;
+/** só o que é para falar: sem as observações entre [ ] */
+const soFala = t => t.replace(/\[[^\]]*\]/g, ' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+const ordemNaPasta = (a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || (a.criado || '').localeCompare(b.criado || '');
+/** marca "já gravei" / "já postei". Postar implica ter gravado; desfazer a gravação desfaz a postagem. */
+function marcar(r, k) {
+  if (!r.textoEm) r.textoEm = r.editado; // marcar não muda a ordem de "mais recentes"
+  if (k === 'gravado') { r.gravado = r.gravado ? null : hoje(); if (!r.gravado) r.postado = null; }
+  else { r.postado = r.postado ? null : hoje(); if (r.postado && !r.gravado) r.gravado = r.postado; }
+  r.editado = hoje(); save();
+}
+function daPasta(p) { return S.roteiros.filter(r => p === null || (p === '-' ? !r.pastaId : r.pastaId === p)); }
 function vRoteiros() {
-  const q = semAcento(R.busca.toLowerCase());
-  let ls = S.roteiros.filter(r => R.pasta === null || r.pastaId === R.pasta);
-  if (q) ls = S.roteiros.filter(r => semAcento((r.titulo + ' ' + textoPuro(r.html)).toLowerCase()).includes(q));
-  ls.sort((a, b) => (b.editado || '').localeCompare(a.editado || ''));
-  if (R.pasta && !q) ls.sort((a, b) => (a.criado || '').localeCompare(b.criado || '')); // dentro de uma pasta: ordem da sequência (1, 2, 3…)
-  const pastas = S.pastas.slice().sort((a, b) => a.nome.localeCompare(b.nome));
-  return `<div class="top"><button class="ib" id="btBusca">${I.search}</button><h1>Roteiros</h1><button class="ib" id="btMais">${I.dots}</button></div>
+  const q = semAcento(R.busca.toLowerCase()), f = R.filtro || 'todos';
+  if (R.pasta && R.pasta !== '-' && !S.pastas.some(p => p.id === R.pasta)) R.pasta = null;
+  const base = q ? S.roteiros.filter(r => semAcento((r.titulo + ' ' + textoPuro(r.html)).toLowerCase()).includes(q)) : daPasta(R.pasta);
+  const ls = base.filter(r => f === 'todos' || etapa(r) === f);
+  if (R.pasta && !q) ls.sort(ordemNaPasta); // dentro de uma pasta: a ordem da sequência, ou a que você arrastou
+  else ls.sort((a, b) => (b.textoEm || b.editado || '').localeCompare(a.textoEm || a.editado || ''));
+  const pastas = S.pastas.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
+  const fd = (id, nome) => { const t = daPasta(id), g = t.filter(r => r.gravado).length; return `<button class="fd ${R.pasta === id && !q ? 'on' : ''}" data-p="${id ?? ''}" title="${g} de ${t.length} gravados"><span class="nm">${esc(nome)}</span><span class="ct">${g}/${t.length}</span><i class="pb" style="--p:${t.length ? Math.round(g / t.length * 100) : 0}%"></i></button>`; };
+  const atual = q ? 'Resultado da busca' : R.pasta === '-' ? 'Sem pasta' : R.pasta ? S.pastas.find(p => p.id === R.pasta).nome : 'Todos os roteiros';
+  const soltos = S.pastas.length && S.roteiros.some(r => !r.pastaId);
+  return `<div class="top"><button class="ib" id="btBusca" title="Buscar">${I.search}</button><h1>Roteiros</h1><button class="ib" id="btMais" title="Mais opções">${I.dots}</button></div>
+  <div class="org"><div class="fds">${fd(null, 'Todos')}${pastas.map(p => fd(p.id, p.nome)).join('')}${soltos ? fd('-', 'Sem pasta') : ''}<button class="fd nova" id="addPasta">+ Nova pasta</button></div>
   <div class="main">
     ${R.buscaOn ? `<input id="inBusca" placeholder="Buscar no título ou no texto" value="${esc(R.busca)}" style="margin-bottom:14px">` : ''}
-    <h2>Pastas <button class="add" id="addPasta">+</button></h2>
-    <div class="chips">${pastas.length ? `<button class="chip ${R.pasta === null ? 'on' : ''}" data-p="">Todos</button>` + pastas.map(p => `<button class="chip ${R.pasta === p.id ? 'on' : ''}" data-p="${p.id}">${esc(p.nome)}</button>`).join('') : '<span class="muted small">Você ainda não tem pastas. Toque no “+” para criar.</span>'}</div>
-    <h2>Roteiros <button class="add" id="addRot">+</button><button class="btn sm" id="impRot" style="margin-left:auto;font-size:13px">Importar arquivo</button></h2>
+    <div class="cab"><h2>${esc(atual)}${R.pasta && R.pasta !== '-' && !q ? `<button class="ib" id="opPasta" title="Renomear ou apagar a pasta" style="width:32px;height:32px">${I.dots}</button>` : ''}</h2><button class="btn sm" id="impRot">Importar arquivo</button><button class="btn or sm" id="addRot">+ Novo roteiro</button></div>
+    <div class="fil">${FILTROS.map(([k, t]) => `<button class="chip ${f === k ? 'on' : ''}" data-f="${k}">${t}<b>${k === 'todos' ? base.length : base.filter(r => etapa(r) === k).length}</b></button>`).join('')}</div>
     ${ls.length ? `<div class="grid">${ls.map(r => {
-      const pv = textoPuro(r.html).replace(/\n+/g, '\n').trim().slice(0, 220);
-      const n = contarPalavras(r.html);
-      return `<div class="card" data-r="${r.id}"><div class="pv">${esc(pv).replace(/\[([^\]]*)\]/g, '<span class="cena">[$1]</span>')}</div><div class="tt">${esc(r.titulo)}</div><div class="mt">${n} palavras · ~${fmtT(n / S.cfg.ppm * 60)}</div></div>`;
-    }).join('')}</div>` : `<div class="empty">Nenhum roteiro ${q ? 'encontrado' : 'nesta pasta'}.</div>`}
-  </div>`;
+      const t = textoPuro(r.html), obs = (t.match(/\[[^\]]*\]/g) || []).length, n = contarPalavras(r.html);
+      return `<div class="card ${r.postado ? 'po' : ''}" data-r="${r.id}" title="Clique para ler"><div class="pv">${esc(soFala(t).slice(0, 220))}</div><div class="tt">${esc(r.titulo)}</div><div class="mt">${n} palavras · ~${fmtT(n / S.cfg.ppm * 60)}${obs ? ` · ${obs} obs.` : ''}</div>
+        <div class="ac"><button class="m ${r.gravado ? 'on' : ''}" data-mk="gravado" aria-pressed="${!!r.gravado}">${r.gravado ? '✓ Gravado' : 'Gravei'}</button><button class="m ${r.postado ? 'on' : ''}" data-mk="postado" aria-pressed="${!!r.postado}">${r.postado ? '✓ Postado' : 'Postei'}</button></div><div class="ac alto"><button class="q" data-ed title="Editar">${I.pen}</button><button class="q" data-mn title="Mais opções">${I.dots}</button></div></div>`;
+    }).join('')}</div>` : `<div class="empty">${q ? 'Nenhum roteiro encontrado.' : base.length ? 'Nenhum roteiro nesta etapa.' : 'Nenhum roteiro aqui. Crie um novo, ou importe um arquivo .md ou .txt.'}</div>`}
+  </div></div>`;
 }
+/** arrastar com o mouse: roteiro para outra pasta, ou antes de outro roteiro da mesma pasta; arquivo do computador para importar */
+function ligarArraste() {
+  let id = null; const limpa = () => $$('.alvo').forEach(e => e.classList.remove('alvo')), v = $('#views .org'); if (!v) return;
+  if (PC) $$('.card').forEach(c => { c.draggable = true; c.ondragstart = e => { id = c.dataset.r; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-promptex', id); }; c.ondragend = () => { id = null; limpa(); }; });
+  const alvo = e => { const f = e.target.closest('.fd[data-p]'), c = e.target.closest('.card'); return f && f.dataset.p ? f : c && R.pasta && !R.busca && c.dataset.r !== id ? c : null; };
+  const arq = e => !id && [...(e.dataTransfer?.types || [])].includes('Files');
+  v.ondragover = e => { if (arq(e)) { e.preventDefault(); return; } if (!id) return; const a = alvo(e); limpa(); if (a) { e.preventDefault(); a.classList.add('alvo'); } };
+  v.ondrop = e => {
+    if (arq(e)) { e.preventDefault(); importarArquivos([...e.dataTransfer.files]); return; }
+    const a = id && alvo(e), r = S.roteiros.find(x => x.id === id); limpa(); if (!a || !r) return; e.preventDefault();
+    if (a.dataset.r) { const l = daPasta(R.pasta).sort(ordemNaPasta).filter(x => x !== r); l.splice(l.findIndex(x => x.id === a.dataset.r), 0, r); l.forEach((x, i) => { if (x.ordem !== i) { if (!x.textoEm) x.textoEm = x.editado; x.ordem = i; x.editado = hoje(); } }); }
+    else moverPara(r, a.dataset.p === '-' ? null : a.dataset.p);
+    save(); render();
+  };
+}
+function moverPara(r, pid) { if (!r.textoEm) r.textoEm = r.editado; r.pastaId = pid; delete r.ordem; r.editado = hoje(); const p = S.pastas.find(x => x.id === pid); toast(p ? `Movido para “${p.nome}”` : 'Fora das pastas'); }
 let lpT = 0;
 bind.roteiros = () => {
-  $('#addRot').onclick = () => { const r = { id: uid(), pastaId: R.pasta, titulo: 'Novo roteiro', html: '<p><br></p>', criado: hoje(), editado: hoje(), pos: 0 }; S.roteiros.push(r); save(); abrirEditor(r.id, true); };
+  $('#addRot').onclick = () => { const r = { id: uid(), pastaId: pastaNova(), titulo: 'Novo roteiro', html: '<p><br></p>', criado: hoje(), editado: hoje(), pos: 0 }; S.roteiros.push(r); save(); abrirEditor(r.id, true); };
   $('#impRot').onclick = importarTxt;
+  $$('[data-f]').forEach(b => b.onclick = () => { R.filtro = b.dataset.f; render(); });
+  if ($('#opPasta')) $('#opPasta').onclick = () => menuPasta(R.pasta);
+  $$('.card .ac').forEach(a => { const r = S.roteiros.find(x => x.id === a.parentElement.dataset.r);
+    a.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    a.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b || !r) return;
+      if (b.dataset.mk) { marcar(r, b.dataset.mk); vib(20); if (R.filtro && R.filtro !== 'todos') toast(r.postado ? 'Foi para Postados' : r.gravado ? 'Foi para Falta postar' : 'Voltou para Para gravar'); render(); }
+      else if ('ed' in b.dataset) abrirEditor(r.id); else menuRoteiro(r.id); }; });
+  ligarArraste(); { const f = $('.fd.on'), c = f && f.parentElement; if (c) c.scrollLeft = f.offsetLeft - c.offsetLeft - 14; }
   $('#addPasta').onclick = () => ask('Nome da pasta', '', n => { if (!n) return; const p = { id: uid(), nome: n, editado: hoje() }; S.pastas.push(p); R.pasta = p.id; save(); render(); });
   $$('[data-p]').forEach(b => {
-    b.onclick = () => { R.pasta = b.dataset.p || null; render(); };
-    if (b.dataset.p) b.oncontextmenu = e => { e.preventDefault(); menuPasta(b.dataset.p); };
-    if (b.dataset.p) { b.addEventListener('touchstart', () => { lpT = setTimeout(() => { lpT = -1; menuPasta(b.dataset.p); }, 550); }, { passive: true }); b.addEventListener('touchend', e => { if (lpT === -1) e.preventDefault(); clearTimeout(lpT); }); }
+    b.onclick = () => { if (lpT === -1) { lpT = 0; return; } R.pasta = b.dataset.p || null; R.busca = ''; R.buscaOn = false; render(); };
+    const pastaReal = b.dataset.p && b.dataset.p !== '-';
+    if (pastaReal) b.oncontextmenu = e => { e.preventDefault(); menuPasta(b.dataset.p); };
+    if (pastaReal) { b.addEventListener('touchstart', () => { lpT = setTimeout(() => { lpT = -1; menuPasta(b.dataset.p); }, 550); }, { passive: true }); b.addEventListener('touchend', e => { if (lpT === -1) e.preventDefault(); clearTimeout(lpT); }); }
   });
   $$('[data-r]').forEach(c => {
     const id = c.dataset.r;
@@ -612,8 +706,8 @@ function menuRoteiro(id) {
     { t: 'Ler', f: () => abrirLeitor(id) },
     { t: 'Editar', f: () => abrirEditor(id) },
     { t: 'Renomear', f: () => ask('Título', r.titulo, v => { if (v) { r.titulo = v; r.editado = hoje(); save(); render(); } }) },
-    { t: 'Duplicar', f: () => { const c = Object.assign({}, r, { id: uid(), titulo: r.titulo + ' (cópia)', criado: hoje(), editado: hoje(), pos: 0 }); S.roteiros.push(c); save(); render(); } },
-    { t: 'Mover para pasta', f: () => menu([{ t: 'Sem pasta', f: () => { r.pastaId = null; r.editado = hoje(); save(); render(); } }].concat(S.pastas.map(p => ({ t: p.nome, f: () => { r.pastaId = p.id; r.editado = hoje(); save(); render(); } })))) },
+    { t: 'Duplicar', f: () => { const c = Object.assign({}, r, { id: uid(), titulo: r.titulo + ' (cópia)', criado: hoje(), editado: hoje(), pos: 0, gravado: null, postado: null, textoEm: null, ordem: undefined }); S.roteiros.push(c); save(); render(); } },
+    { t: 'Mover para pasta', f: () => menu([{ t: 'Sem pasta', f: () => { moverPara(r, null); save(); render(); } }].concat(S.pastas.map(p => ({ t: p.nome, f: () => { moverPara(r, p.id); save(); render(); } })))) },
     { t: 'Exportar como .txt', f: () => salvarArquivo(nomeArq(r.titulo) + '.txt', 'text/plain', new Blob([textoPuro(r.html)], { type: 'text/plain' })) },
     { t: 'Apagar', red: true, f: () => apagarRoteiro(id) },
   ]);
@@ -638,7 +732,7 @@ async function colarNovo() {
   let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) {}
   if (!t) { toast('Nada copiado (ou o celular não deixou ler). Crie um roteiro e cole no editor.'); return; }
   const tit = (t.trim().split('\n')[0] || 'Roteiro colado').slice(0, 60);
-  const r = { id: uid(), pastaId: R.pasta, titulo: tit, html: txtParaHtml(t.trim()), criado: hoje(), editado: hoje(), pos: 0 };
+  const r = { id: uid(), pastaId: pastaNova(), titulo: tit, html: txtParaHtml(t.trim()), criado: hoje(), editado: hoje(), pos: 0 };
   S.roteiros.push(r); save(); render(); toast('Roteiro criado');
 }
 function escolherArquivo(accept, cb) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); }
@@ -660,7 +754,7 @@ function importarTexto(nome, t) {
   }
   const base = nome.replace(/\.\w+$/, '');
   if (!secs.length) {
-    const r = { id: uid(), pastaId: R.pasta, titulo: tit || base, html: mdParaHtml(t.replace(/^#\s+.+\n?/, tit ? '' : '$&')), criado: hoje(), editado: hoje(), pos: 0 };
+    const r = { id: uid(), pastaId: pastaNova(), titulo: tit || base, html: mdParaHtml(t.replace(/^#\s+.+\n?/, tit ? '' : '$&')), criado: hoje(), editado: hoje(), pos: 0 };
     S.roteiros.push(r); return { n: 1 };
   }
   const p = { id: uid(), nome: tit || base, editado: hoje() }; S.pastas.push(p);
@@ -673,14 +767,16 @@ function importarTexto(nome, t) {
 }
 function importarTxt() {
   const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.txt,.md,.markdown,text/plain,text/markdown';
-  i.onchange = async () => {
+  i.onchange = () => importarArquivos([...i.files]);
+  i.click();
+}
+async function importarArquivos(fs) {
+    fs = fs.filter(f => /\.(txt|md|markdown)$/i.test(f.name)); if (!fs.length) return toast('Use um arquivo .md ou .txt');
     let tot = 0, ultPasta = null;
-    for (const f of i.files) { const r = importarTexto(f.name, await f.text()); tot += r.n; if (r.pasta) ultPasta = r.pasta; }
-    if (ultPasta) R.pasta = ultPasta.id;
+    for (const f of fs) { const r = importarTexto(f.name, await f.text()); tot += r.n; if (r.pasta) ultPasta = r.pasta; }
+    if (ultPasta) R.pasta = ultPasta.id; R.filtro = 'todos'; R.busca = ''; R.buscaOn = false;
     save(true); render();
     toast(ultPasta ? `${tot} roteiro(s) na pasta “${ultPasta.nome}”` : `${tot} roteiro(s) importado(s)`, 3000);
-  };
-  i.click();
 }
 function exportarBackup() {
   const b = { app: 'ponto', v: APP_V, em: hoje(), pastas: S.pastas, roteiros: S.roteiros, cfg: S.cfg };
@@ -738,9 +834,9 @@ function abrirEditor(id, novo) {
     <div style="flex:1;text-align:center"><input id="edTit" value="${esc(r.titulo)}"><div class="small muted" id="edCnt"></div></div>
     <button class="btn or sm" id="edSave">Salvar</button></div>
     <div id="edBody" contenteditable="true" spellcheck="true">${r.html}</div>
-    <div id="edBar">
+    <div id="edBar"><button class="mv" title="Arraste para mover. Dois toques: volta ao lugar" aria-label="Mover a barra">⠿</button>
       <button data-c="bold">B</button><button data-c="italic" style="font-style:italic;font-family:serif">I</button><button data-c="underline" style="text-decoration:underline">U</button>
-      <button data-c="insertUnorderedList">${I.list}</button><button data-c="hl">${I.hl}</button><button data-c="cena" style="font-size:20px">[ ]</button><button data-c="p1" style="color:var(--or);font-size:22px" title="Respiro curto">/</button><button data-c="p2" style="color:var(--or);font-size:20px;letter-spacing:-3px" title="Pausa longa">//</button><button data-c="fs" style="font-size:16px">aA</button><button data-c="ler" style="color:var(--or)">${I.play}</button>
+      <button data-c="insertUnorderedList">${I.list}</button><button data-c="hl">${I.hl}</button><button data-c="cena" title="Observação: aparece aqui e some na leitura" style="font-size:20px">[ ]</button><button data-c="p1" style="color:var(--or);font-size:22px" title="Respiro curto">/</button><button data-c="p2" style="color:var(--or);font-size:20px;letter-spacing:-3px" title="Pausa longa">//</button><button data-c="fs" style="font-size:16px">aA</button><button data-c="ler" style="color:var(--or)">${I.play}</button>
     </div>`;
   document.body.appendChild(ov);
   const body = $('#edBody'); body.style.setProperty('--edfs', ED.fs + 'px');
@@ -748,7 +844,7 @@ function abrirEditor(id, novo) {
   const cnt = () => { const n = contarPalavras(body.innerHTML); $('#edCnt').textContent = `${n} palavras · ~${fmtT(n / S.cfg.ppm * 60)}`; };
   cnt();
   let dirty = false, t = 0;
-  const guardar = () => { r.html = sanitize(body.innerHTML); r.titulo = $('#edTit').value.trim() || 'Sem título'; r.editado = hoje(); save(); dirty = false; };
+  const guardar = () => { r.html = sanitize(body.innerHTML); r.titulo = $('#edTit').value.trim() || 'Sem título'; r.editado = hoje(); r.textoEm = null; save(); dirty = false; };
   body.addEventListener('input', () => { dirty = true; clearTimeout(t); t = setTimeout(() => { guardar(); cnt(); }, 1200); });
   $('#edTit').addEventListener('input', () => { dirty = true; clearTimeout(t); t = setTimeout(guardar, 1200); });
   body.addEventListener('blur', () => { if (dirty) guardar(); });
@@ -759,7 +855,8 @@ function abrirEditor(id, novo) {
     document.execCommand('insertHTML', false, html);
   });
   $$('#edBar button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-  $$('#edBar button').forEach(b => b.onclick = () => {
+  moverBarraEd();
+  $$('#edBar button[data-c]').forEach(b => b.onclick = () => {
     const c = b.dataset.c;
     if (c === 'hl') { document.execCommand('styleWithCSS', false, true); document.execCommand('hiliteColor', false, '#6b5a14'); document.execCommand('styleWithCSS', false, false); }
     else if (c === 'cena') {
@@ -779,6 +876,16 @@ function abrirEditor(id, novo) {
   ED.fechar = fechar;
   if (window.visualViewport) visualViewport.onresize = () => { const kb = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop); $('#edBar').style.setProperty('--kb', kb + 'px'); };
   if (novo) { setTimeout(() => { $('#edTit').select(); $('#edTit').focus(); }, 80); }
+}
+
+/** barra do editor: arrasta pelo pegador; dois toques devolvem ao lugar */
+function moverBarraEd() {
+  const b = $('#edBar'), g = $('.mv', b); let m = null, ult = 0;
+  const poe = () => { const p = S.cfg.posEd, W = innerWidth, H = visualViewport ? visualViewport.height : innerHeight; b.classList.toggle('livre', !!p); b.style.left = p ? clamp(p.x * W - b.offsetWidth / 2, 4, Math.max(4, W - b.offsetWidth - 4)) + 'px' : ''; b.style.top = p ? clamp(p.y * H - b.offsetHeight / 2, 70, Math.max(70, H - b.offsetHeight - 4)) + 'px' : ''; };
+  g.onpointerdown = e => { const q = b.getBoundingClientRect(); m = { dx: q.left + q.width / 2 - e.clientX, dy: q.top + q.height / 2 - e.clientY, x: e.clientX, y: e.clientY, foi: false }; try { g.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); };
+  g.onpointermove = e => { if (!m || (!m.foi && Math.hypot(e.clientX - m.x, e.clientY - m.y) < 5)) return; m.foi = true; S.cfg.posEd = { x: clamp((e.clientX + m.dx) / innerWidth, 0, 1), y: clamp((e.clientY + m.dy) / innerHeight, 0, 1) }; poe(); };
+  g.onpointerup = g.onpointercancel = () => { if (!m) return; if (!m.foi) { const t = performance.now(); if (t - ult < 400) { S.cfg.posEd = null; poe(); } ult = t; } m = null; save(); };
+  poe();
 }
 
 /* =========================================================
@@ -837,9 +944,11 @@ const RD = {
   pos: 0, tops: null, raf: 0, last: 0, wpos: 0, userScroll: false, sess: null, gravando: false,
   camStream: null, falaT: 0, ritmo: [], tReach: [], perdidoT: 0,
 };
-function construirTexto(html, cont) {
+function construirTexto(html, cont, soFalado) {
   cont.innerHTML = sanitize(html);
   marcarCenas(cont);
+  // teleprompter é só para ler: as observações [ ] saem, e as linhas vazias que elas deixam também
+  if (soFalado) { $$('.cena', cont).forEach(e => e.remove()); $$('p,li', cont).forEach(e => { if (!e.textContent.trim()) e.remove(); }); $$('ul,ol', cont).forEach(e => { if (!e.textContent.trim()) e.remove(); }); }
   const words = [], NW = [], paras = [];
   let pIdx = -1;
   const blocks = new Set();
@@ -853,7 +962,7 @@ function construirTexto(html, cont) {
     const txt = cena ? tn.nodeValue : tn.nodeValue.replace(/(?<![\d:\/])(\/\/?)(?![\d\/])/g, ' $1 ');
     for (const tok of txt.split(/(\s+)/)) {
       if (!tok) continue;
-      if (/^\s+$/.test(tok)) { frag.appendChild(document.createTextNode(tok)); continue; }
+      if (/^\s+$/.test(tok)) { const x = words[words.length - 1]; if (x && x.pz) { const e = document.createElement('span'); e.className = 'esp'; e.textContent = tok; frag.appendChild(e); } else frag.appendChild(document.createTextNode(tok)); continue; }
       if (!cena && (tok === '/' || tok === '//')) {
         const sp = document.createElement('span'); sp.className = 'w pz pz' + tok.length; sp.textContent = tok; sp.dataset.i = words.length;
         words.push({ el: sp, t: tok, p: pIdx, pz: tok.length, nw0: NW.length, nwN: 0 });
@@ -886,7 +995,7 @@ function abrirLeitor(id) {
   <div class="remain hid" id="rdRemain"></div>
   <div id="rdUi"></div>`;
   document.body.appendChild(ov);
-  const built = construirTexto(r.html, $('#rdText'));
+  const built = construirTexto(r.html, $('#rdText'), !S.cfg.obsLeitura);
   Object.assign(RD, built);
   // pausas: antes de qual palavra falada (modo palavras/min) e em que linha (modos por pixel)
   RD.pzNW = {}; RD.pzList = [];
@@ -1165,7 +1274,7 @@ function renderRdUi() {
       <label title="Tamanho da letra"><span>Aa</span><input type="range" id="ajFs" min="18" max="120" value="${c.fonte}"><b id="ajFsV">${c.fonte}</b></label>
       <label title="Linhas da caixa (0 = tela toda)"><span>☰</span><input type="range" id="ajLn" min="0" max="12" value="${lin}"><b id="ajLnV">${lin || '∞'}</b></label>${c.faixa ? `
       <label title="Texto fora da caixa: quanto aparece"><span style="font-size:12px">Fora</span><input type="range" id="ajOp" min="0" max="70" value="${Math.round((c.foraOp ?? 0.28) * 100)}"><b id="ajOpV">${Math.round((c.foraOp ?? 0.28) * 100)}%</b></label>` : ''}</div>` : '';
-    ui.innerHTML = `<div class="rdPanel">${chip}<div class="pnTop"><button class="mv" title="Arraste para mover os botões. Dois toques: voltam ao lugar" aria-label="Mover os botões"></button><button class="olh ${c.olhar ? 'on' : ''}" id="rdOlhar" title="Linhas curtas, sempre no mesmo ponto">Olhar parado</button></div>${adj}${regua}
+    ui.innerHTML = `<div class="rdPanel">${chip}<div class="pnTop"><button class="mv" title="Arraste para mover os botões. Dois toques: voltam ao lugar" aria-label="Mover os botões"></button><button class="olh esq ${RD.r.gravado ? 'on' : ''}" id="rdGravei" title="Marca este roteiro como gravado">${RD.r.gravado ? '✓ Gravado' : 'Já gravei'}</button><button class="olh ${c.olhar ? 'on' : ''}" id="rdOlhar" title="Linhas curtas, sempre no mesmo ponto">Olhar parado</button></div>${adj}${regua}
       <div class="modes">${MODOS.map(([k, t]) => `<button data-m="${k}" class="${c.modo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="ctl"><div class="grp"><button class="cb" id="rdEdit">${I.pen}</button><button class="cb" id="rdTT">${I.tt}</button></div>
       <div class="grp"><button class="cb big" id="rdPrev">${I.prev}</button><button class="cb big" id="rdPlay">${I.play}</button><button class="cb big" id="rdNext">${I.next}</button></div>
@@ -1179,6 +1288,7 @@ function renderRdUi() {
     liga('#ajLn', v => { const antes = c.faixa; c.faixa = v > 0; if (v > 0) { c.faixaLinhas = v; if (c.cue > 0.2 && !c.cueMexido) c.cue = 0.05; } $('#ajLnV').textContent = v || '∞'; if (antes !== c.faixa) setTimeout(renderRdUi, 0); });
     liga('#ajOp', v => { c.foraOp = v / 100; $('#ajOpV').textContent = v + '%'; });
     const pn = $('.rdPanel', ui); if (pn) { RD.panelH = pn.offsetHeight; $('#rd').style.setProperty('--panelH', pn.offsetHeight + 'px'); }
+    $('#rdGravei').onclick = () => { marcar(RD.r, 'gravado'); toast(RD.r.gravado ? 'Marcado como gravado' : 'Voltou para “Para gravar”'); renderRdUi(); };
     $('#rdOlhar').onclick = () => { const wi = curWi(); olharParado(!c.olhar); reancora(wi); save(); renderRdUi(); };
     $('#rdEdit').onclick = () => { const id = RD.r.id; sairLeitor(true); abrirEditor(id); };
     $('#rdTT').onclick = popTexto; aplicarColuna();
@@ -2077,6 +2187,7 @@ function vAjustes() {
     ${liV('ppm', I.walk, 'Palavras por minuto', 'Também usado no tempo estimado', c.ppm)}
     ${liV('pausa1', I.clock, 'Respiro curto  /', 'Quanto o texto para numa barra', c.pausa1 + ' s')}
     ${liV('pausa2', I.clock, 'Pausa longa  //', 'Quanto o texto para em duas barras', c.pausa2 + ' s')}
+    ${liSw('obsLeitura', I.doc, 'Mostrar observações na leitura', 'O que está entre [ ] aparece também no teleprompter', c.obsLeitura)}
     ${liSw('telaCheia', I.full, 'Abrir a leitura em tela inteira', 'Esconde as barras do celular', c.telaCheia)}
     ${liSw('telaAcesa', I.phone, 'Manter a tela acesa', 'Durante a leitura', c.telaAcesa)}
   </div>
@@ -2134,7 +2245,7 @@ bind.ajustes = () => {
     if (k === 'hist') sheet(`<h3>Novidades</h3><div class="small">${HIST.map(h => `<p><b>${h[0]}</b> — ${h[1]}</p>`).join('')}</div>`);
   });
 };
-const HIST = [['1.10.0', 'Olhar parado: linhas curtas e a frase da vez sempre no mesmo ponto. A caixa vai para qualquer lugar da tela, até embaixo, e os botões também se movem. A coluna afina mais, a letra sempre obedece à barra, e a voz acompanha com menos atraso.'], ['1.9.3', 'O teste do microfone passa quando a voz escreve “123” no lugar de “um, dois, três”. Se ele ouvir outra coisa, avisa que está ouvindo e deixa começar.'], ['1.9.2', 'As bordas de cima e de baixo aparecem sempre, mesmo sem caixa: puxar a de baixo para cima liga a caixa; a de cima ajusta onde a leitura começa. Sem barra de rolagem no meio da coluna.'], ['1.9.1', 'Bordas da caixa: as laterais não travam mais com letra grande (se a maior palavra não couber, a letra encolhe só o necessário), a borda de baixo não fica mais escondida atrás dos botões e as alças ficaram maiores e mais fáceis de pegar.'], ['1.9.0', 'Caixa de leitura ajustável pelas 4 bordas: puxe a de cima (onde começa), a de baixo (quantas linhas, até 12) e as laterais (largura, até uma palavra por linha); o ✥ no meio move tudo. O texto fora da caixa aparece de leve, num degradê, com a régua ◐ para mais ou menos. Em Configurações rápidas: ao afinar, a letra mantém o tamanho ou diminui.'], ['1.8.1', 'O Ponto agora se chama Promptex. Seus roteiros e ajustes continuam os mesmos.'], ['1.8.0', 'No computador: coluna fina. Com a leitura pausada, puxe as barras laranja das laterais até o texto virar uma coluna estreita e use o ✥ para levar a coluna até a câmera. O botão de janela fina abre a leitura numa janelinha solta, que fica na frente das outras. A letra diminui sozinha para nenhuma palavra ser cortada.'], ['1.7.0', 'Tela de leitura mais limpa: só Letra (Aa) e Linhas (☰) no painel, modos em botões menores, sem o texto do microfone. A altura da faixa agora se ajusta arrastando a alça ⇕ ao lado da faixa. Na faixa, as linhas ficam sem espaço extra entre parágrafos.'], ['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
+const HIST = [['1.11.0', 'Na leitura aparece só o que é para falar: as observações entre [ ] ficam na edição. Botões Gravei e Postei, filtros por etapa e progresso de cada pasta. Arraste roteiros entre pastas e solte arquivos para importar. Visual de vidro e barra do editor móvel.'], ['1.10.0', 'Olhar parado: linhas curtas e a frase da vez sempre no mesmo ponto. A caixa vai para qualquer lugar da tela, até embaixo, e os botões também se movem. A coluna afina mais, a letra sempre obedece à barra, e a voz acompanha com menos atraso.'], ['1.9.3', 'O teste do microfone passa quando a voz escreve “123” no lugar de “um, dois, três”. Se ele ouvir outra coisa, avisa que está ouvindo e deixa começar.'], ['1.9.2', 'As bordas de cima e de baixo aparecem sempre, mesmo sem caixa: puxar a de baixo para cima liga a caixa; a de cima ajusta onde a leitura começa. Sem barra de rolagem no meio da coluna.'], ['1.9.1', 'Bordas da caixa: as laterais não travam mais com letra grande (se a maior palavra não couber, a letra encolhe só o necessário), a borda de baixo não fica mais escondida atrás dos botões e as alças ficaram maiores e mais fáceis de pegar.'], ['1.9.0', 'Caixa de leitura ajustável pelas 4 bordas: puxe a de cima (onde começa), a de baixo (quantas linhas, até 12) e as laterais (largura, até uma palavra por linha); o ✥ no meio move tudo. O texto fora da caixa aparece de leve, num degradê, com a régua ◐ para mais ou menos. Em Configurações rápidas: ao afinar, a letra mantém o tamanho ou diminui.'], ['1.8.1', 'O Ponto agora se chama Promptex. Seus roteiros e ajustes continuam os mesmos.'], ['1.8.0', 'No computador: coluna fina. Com a leitura pausada, puxe as barras laranja das laterais até o texto virar uma coluna estreita e use o ✥ para levar a coluna até a câmera. O botão de janela fina abre a leitura numa janelinha solta, que fica na frente das outras. A letra diminui sozinha para nenhuma palavra ser cortada.'], ['1.7.0', 'Tela de leitura mais limpa: só Letra (Aa) e Linhas (☰) no painel, modos em botões menores, sem o texto do microfone. A altura da faixa agora se ajusta arrastando a alça ⇕ ao lado da faixa. Na faixa, as linhas ficam sem espaço extra entre parágrafos.'], ['1.6.0', 'Improviso: quando você fala fora do roteiro, o texto espera e mostra “Improvisando”. Quando você volta, mesmo com outras palavras, o app acha o trecho pelas palavras-chave e continua de lá.'], ['1.5.2', 'Gravação de áudio no modo Voz desligada por padrão (no Android ela travava o reconhecimento). A transcrição, os cortes e a legenda continuam funcionando sem ela. Ao gravar vídeo no modo Voz, o app oferece trocar para Palavras/min.'], ['1.5.1', 'Voz: se o microfone fica “ouvindo” mas nada chega porque a gravação de áudio está ocupando o microfone, o app desliga a gravação de áudio sozinho e a voz volta a andar. Se você começar a ler em outro trecho, o app procura no roteiro inteiro e vai até lá. Aviso quando nada é reconhecido.'], ['1.5.0', 'Importar arquivo (botão em Roteiros): aceita vários .md/.txt de uma vez; um arquivo com seções “## ” vira uma pasta com um roteiro por seção, na ordem (ideal para sequência de stories).'], ['1.4.0', 'Frase de teste no modo Voz: ao tocar ▶, diga “Teste, um, dois, três”. O app confirma “Microfone funcionando”, conta 2 segundos e começa. Se não ouvir, diz o motivo e oferece tentar de novo ou ler sem voz. Aviso “Pode falar” ao começar. A frase e o teste podem ser mudados em Ajustes › Voz.'], ['1.3.0', 'S Pen para cima: próxima frase; para baixo: frase anterior (também setas ↑ ↓ do teclado). Instrução de como ligar os gestos da S Pen nas Ações suspensas.'], ['1.2.1', 'A faixa pode encostar no topo da tela (Altura 0%). Com a faixa no alto, os botões de cima descem para perto do painel. No app instalado, o texto passa a ocupar também a área da câmera frontal.'], ['1.2.0', 'Réguas de letra, linhas da faixa (1 a 8, ou 0 = tela toda) e altura sempre na tela com a leitura pausada, mudando na hora. Microfone com estado claro (ligando, ouvindo, “ouvi: …”, erros). Pausas de oratória: / respiro curto e // pausa longa, com botões no editor; nos modos por tempo o texto para nelas.'], ['1.1.0', 'Modo faixa: o texto aparece só em algumas linhas perto da câmera (pop-up TT ou Configurações rápidas). S Pen no app instalado também pelo controle de mídia. O teste da S Pen mostra por onde o comando chegou.'], ['1.0.0', 'Primeira versão: roteiros e pastas, editor com marcação de cena, leitura em 4 modos (Voz, velocidade fixa, tempo total, palavras por minuto), palavra “erro”, transcrição com comparação e cortes, legenda .srt, câmera e gravação, temporizador, S Pen e app Android.']];
 /* teste do microfone: reconhecimento sozinho e junto com gravação */
 function testeMic() {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.style.zIndex = 50;
